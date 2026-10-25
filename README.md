@@ -11,7 +11,7 @@ ratings and sharing. One container, no cloud, no third-party account.
 
 </div>
 
-![The Books list: cover grid with status strips, a rating and the action bar](docs/images/list-books.png)
+![The Books list: cover grid with status strips and star ratings below the search, filter and sort toolbar](docs/images/list-books.png)
 
 ---
 
@@ -61,28 +61,38 @@ file.
 
 ## Screenshots
 
-### Item detail — status shortcuts, seasons and personal rating
+### Item detail — status shortcuts, seasons and ratings
 
-![Item detail with status buttons, move-to and the rating widget](docs/images/item.png)
+![Series detail with status buttons, the season picker (2 of 3 seen), move-to, my rating with a comment and another user's rating](docs/images/item.png)
 
 Every type shares the same layout: status shortcuts (for series plus a per-season picker),
-an optional move, then the personal rating with a comment and everyone else's ratings below.
+an optional move, then your personal rating with a comment and the ratings of everyone else
+who shares the list below.
 
 ### Home, list management and administration
 
 | Home | Listen verwalten | Administration |
 |---|---|---|
-| ![Home with list cards and progress](docs/images/home.png) | ![Manage lists: pin to sidebar and reorder](docs/images/manage.png) | ![Admin settings for the API keys](docs/images/settings.png) |
+| ![Home with a card and progress bar per list](docs/images/home.png) | ![Manage lists: reorder, pin to the sidebar, edit and delete](docs/images/manage.png) | ![Admin settings for the TMDb and Google Books API keys](docs/images/settings.png) |
 
 The home page shows every list with progress; *Listen verwalten* lets you rename, delete,
 **pin lists to the sidebar** and put them in your **own order**; the admin area holds users,
 list assignments, settings and backup.
 
-### Dark theme and sign-in
+### Dark theme and on the phone
 
-| Dark theme | Sign-in |
+| Dark theme | Phone |
 |---|---|
-| ![The Books list in the dark theme](docs/images/list-books-dark.png) | ![Sign-in screen](docs/images/login.png) |
+| ![The Books list in the dark theme](docs/images/list-books-dark.png) | ![The Series list on a phone: two covers per row, compact toolbar and the menu button](docs/images/mobile-series.png) |
+
+### Sign-in
+
+| Local account | With MatIdentity configured |
+|---|---|
+| ![Sign-in screen with user name and password](docs/images/login.png) | ![Sign-in screen with the "Mit MatIdentity anmelden" button above the local form](docs/images/login-matidentity.png) |
+
+Out of the box MatTrakr signs in with its own accounts. With `MATIDENTITY_AUTHORITY` set, visitors go
+straight to MatIdentity; the local form stays reachable at `/Account/Login?local=1` (right).
 
 ## Quick start
 
