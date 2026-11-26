@@ -312,6 +312,10 @@ namespace MatTrakr.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ExternalSubject")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
@@ -340,6 +344,10 @@ namespace MatTrakr.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ExternalSubject")
+                        .IsUnique()
+                        .HasFilter("[ExternalSubject] IS NOT NULL");
+
                     b.HasIndex("Username")
                         .IsUnique();
 
@@ -361,6 +369,14 @@ namespace MatTrakr.Data.Migrations
                     b.Property<DateTime?>("ExpiresDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("IdentitySessionId")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IdentityToken")
+                        .HasMaxLength(8000)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Token")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -376,6 +392,8 @@ namespace MatTrakr.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("IdentitySessionId");
 
                     b.HasIndex("Token")
                         .IsUnique();

@@ -11,7 +11,7 @@ ratings and sharing. One container, no cloud, no third-party account.
 
 </div>
 
-![The Books list: cover grid with status strips, a rating and the action bar](docs/images/list-books.png)
+![The Books list: cover grid with status strips and star ratings below the search, filter and sort toolbar](docs/images/list-books.png)
 
 ---
 
@@ -61,28 +61,38 @@ file.
 
 ## Screenshots
 
-### Item detail — status shortcuts, seasons and personal rating
+### Item detail — status shortcuts, seasons and ratings
 
-![Item detail with status buttons, move-to and the rating widget](docs/images/item.png)
+![Series detail with status buttons, the season picker (2 of 3 seen), move-to, my rating with a comment and another user's rating](docs/images/item.png)
 
 Every type shares the same layout: status shortcuts (for series plus a per-season picker),
-an optional move, then the personal rating with a comment and everyone else's ratings below.
+an optional move, then your personal rating with a comment and the ratings of everyone else
+who shares the list below.
 
 ### Home, list management and administration
 
 | Home | Listen verwalten | Administration |
 |---|---|---|
-| ![Home with list cards and progress](docs/images/home.png) | ![Manage lists: pin to sidebar and reorder](docs/images/manage.png) | ![Admin settings for the API keys](docs/images/settings.png) |
+| ![Home with a card and progress bar per list](docs/images/home.png) | ![Manage lists: reorder, pin to the sidebar, edit and delete](docs/images/manage.png) | ![Admin settings for the TMDb and Google Books API keys](docs/images/settings.png) |
 
 The home page shows every list with progress; *Listen verwalten* lets you rename, delete,
 **pin lists to the sidebar** and put them in your **own order**; the admin area holds users,
 list assignments, settings and backup.
 
-### Dark theme and sign-in
+### Dark theme and on the phone
 
-| Dark theme | Sign-in |
+| Dark theme | Phone |
 |---|---|
-| ![The Books list in the dark theme](docs/images/list-books-dark.png) | ![Sign-in screen](docs/images/login.png) |
+| ![The Books list in the dark theme](docs/images/list-books-dark.png) | ![The Series list on a phone: two covers per row, compact toolbar and the menu button](docs/images/mobile-series.png) |
+
+### Sign-in
+
+| Local account | With MatIdentity configured |
+|---|---|
+| ![Sign-in screen with user name and password](docs/images/login.png) | ![Sign-in screen with the "Mit MatIdentity anmelden" button above the local form](docs/images/login-matidentity.png) |
+
+Out of the box MatTrakr signs in with its own accounts. With `MATIDENTITY_AUTHORITY` set, visitors go
+straight to MatIdentity; the local form stays reachable at `/Account/Login?local=1` (right).
 
 ## Quick start
 
@@ -148,6 +158,7 @@ Locally without Docker:
 
 ```bash
 dotnet run --project src/MatTrakr
+dotnet test                                                  # the tests (xunit, the app in memory, no Docker)
 ```
 
 ### Settings that matter
@@ -159,6 +170,56 @@ dotnet run --project src/MatTrakr
 | `MATTRAKR_ADMIN_PASSWORD` | `admin` | Initial password for `admin` on first start |
 | `Tmdb__ApiKey` | – | TMDb key for movie/series search (or set it in the UI) |
 | `GoogleBooks__ApiKey` | – | Optional Google Books key (higher quota) |
+| `MAT_API_KEY` | – | Key for the platform API (`X-Api-Key` on `/api/state`, `/api/configure`, `/api/actions`); unset = only a MatIdentity token is accepted |
+| `MATIDENTITY_AUTHORITY` | – | Address of MatIdentity (`https://id.example.com`); set = sign-in through MatIdentity |
+| `MATIDENTITY_CLIENT_ID` | `mattrakr` | The client of MatTrakr in MatIdentity (also the audience of the tokens accepted on `/api`) |
+| `MATIDENTITY_CLIENT_SECRET` | – | Its secret |
+| `MATIDENTITY_INTERNAL_URL` | – | Optional: where MatTrakr reaches MatIdentity from inside Docker (`http://matidentity:2300`); the browser keeps using `MATIDENTITY_AUTHORITY` |
+
+None of the `MAT_*` / `MATIDENTITY_*` variables is required; without them MatTrakr behaves exactly as before.
+[Mattiverse](https://github.com/Real-TTX/Mattiverse) sets them when it installs the app.
+
+### Platform API
+
+MatTrakr follows the platform contract of the Mat apps
+([MatDesign docs/PLATFORM.md](https://github.com/Real-TTX/MatDesign/blob/dev/docs/PLATFORM.md)), through the shared
+package MatPlatform (copied into [`src/MatTrakr/MatPlatform`](src/MatTrakr/MatPlatform), never edited there), so that
+Mattiverse can show, watch and set it up:
+
+| Endpoint | What | Access |
+|---|---|---|
+| `GET /api` | the description of the app: pages, tiles, settings, actions, roles (German or English by `Accept-Language`) | anonymous |
+| `GET /api/health` | `ok` / `degraded` / `down` with the checks `database` and `administrators` (503 for `down`; the Docker `HEALTHCHECK` calls it) | anonymous |
+| `GET /api/state`, `GET /api/state/{key}` | the tiles: active users, lists, entries, watched or read, ratings, shared lists, uploaded covers (bytes), database size (bytes), last change, TMDb search ready | key or token |
+| `GET` / `PUT /api/configure` | the two API keys of *Administration → Einstellungen* (`tmdbApiKey`, `googleBooksApiKey`); secrets, only ever sent back as `{"isSet": true\|false}`; `""` clears one | key or token |
+| `POST /api/actions/{id}` | `testTmdb` (checks the TMDb key), `cleanupSessions` (deletes expired sessions); the links `openAdmin`, `openSettings`, `openBackup` open the admin pages | key or token |
+
+The roles offered to MatIdentity are `admin`, `verwalter` and `user` (Administrator, Verwalter, User).
+
+### Sign-in through MatIdentity
+
+With `MATIDENTITY_AUTHORITY` set, a visitor who is not signed in goes straight to MatIdentity (OpenID Connect, code
+with PKCE) and comes back signed in. The local sign-in stays reachable at **`/Account/Login?local=1`** (the way in for
+the administrator when MatIdentity is down; it is also shown when MatIdentity cannot be reached).
+
+- Register MatTrakr in MatIdentity with the redirect address `https://<mattrakr>/signin-oidc`, the signed-out address
+  `https://<mattrakr>/signout-callback-oidc` and the back-channel logout address `https://<mattrakr>/signout-backchannel`.
+- The person is found by the claim `sub`; at the first sign-in a new user (with the three default lists and no local
+  password) is created.
+- An existing user whose **user name is the e-mail address** is **not** linked by the name alone (anyone can register or
+  rename an account to someone else's address). The person lands on `/Account/Login?local=1&link=1` ("Hier gibt es schon
+  ein Konto ..."), and the account is linked only when exactly that account signs in there once with its password (then it
+  follows the role claim and keeps the ID token for the sign-out, and the log says so). Another account signing in links
+  nothing; *Nicht verbinden* cancels. The pending link is a protected cookie of MatTrakr that lasts 10 minutes. A deactivated
+  match is refused; a match without any password, or several, get a new user beside them.
+- When MatIdentity sends the claim `role` (`admin`, `verwalter`, `user`), MatTrakr follows it at every sign-in (the last
+  active administrator is never demoted); without it, the roles stay as set in *Administration → Benutzer*.
+  Deactivated users are refused.
+- Signing out ends the session in MatTrakr and at MatIdentity.
+- Signing out at MatIdentity (or an administrator ending the person's sessions there) ends them in MatTrakr too: MatIdentity
+  posts a signed logout token to `POST /signout-backchannel` (MatPlatform 1.4.0, only with `MATIDENTITY_AUTHORITY`). A token
+  with a `sid` deletes the sessions started with that MatIdentity session, one with `sub` alone every session of the linked
+  user; the browser of a deleted session is signed out at its next request.
 
 ### The `/app/data` volume
 
