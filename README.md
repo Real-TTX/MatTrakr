@@ -238,7 +238,7 @@ Cover images for manual entries live **inside the database**, not on disk — a 
 - **ASP.NET Core 10** Razor Pages, **EF Core** with SQLite, custom cookie auth with DB-backed sessions
 - The look is **MatUi**, the design system of the Mat apps ([MatDesign](https://github.com/Real-TTX/MatDesign)):
   one accent colour (`data-app="mattrakr"`), a shell with menu, breadcrumb and drawer, dialogs instead of
-  browser pop-ups, light/dark/system theming. The toolkit is **copied** into
+  browser pop-ups, light/dark/system theming, the look `airy` (`data-look` on `<html>` in every layout, MatDesign rule COLOR-12). The toolkit is **copied** into
   [`src/MatTrakr/wwwroot/matui`](src/MatTrakr/wwwroot/matui) so the app works offline and as a PWA; refresh it
   with `scripts/update-matui.ps1`. Only what is specific to MatTrakr (poster covers, cover cropper, star
   ratings, season toggles) lives in [`wwwroot/css/app.css`](src/MatTrakr/wwwroot/css/app.css)

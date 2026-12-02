@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Version 0.8.2 of the toolkit MatUi (what changed in each version: CHANGELOG.md; how to update an app: docs/VERSIONING.md).
+   Version 0.13.0 of the toolkit MatUi (what changed in each version: CHANGELOG.md; how to update an app: docs/VERSIONING.md).
    `node tools/bump.js` writes the version here, in matui.boot.js and in MatUiVersion (Directory.Build.props); window.MatUi.version has it.
    MatUi · behaviour
    Dependency-free. Everything is wired by delegated listeners and data-attributes, so server-rendered and dynamically added
@@ -39,7 +39,8 @@
      data-password-toggle="id"              the eye button of a password field: shows and hides the password (aria-pressed)
      data-selectable                        a table, a gallery or a list of cards with a data-select-row check per item, maybe a data-select-all check and a [data-bulk-bar] with [data-bulk-count];
                                             the item of a ticked check is marked is-selected: its table row, its .mat-tile, or the nearest element with data-select-item
-                                            (the same around a .mat-itemlist: the rows are marked is-selected and select-all works on the rows that are shown)
+                                            (the same around a .mat-itemlist: the rows are marked is-selected); select-all acts on the checks that are shown and not
+                                            disabled (a row a filter hid, an item that cannot be chosen are left alone), the count is the ticked checks that are not disabled
      data-itemlist                         a list of rows (.mat-itemlist of .mat-item, LIST-15): the script adds sliding actions (a row with .mat-item__options: a swipe, the More
                                             button or the arrow keys; an option sends mat:item-action, data-item-action names it) and, with data-reorder, reordering by a
                                             .mat-item__handle (pointer, or Space + arrow keys; mat:reorder, data-item-key names a row). The texts: data-il-<name> on <html>
@@ -67,6 +68,8 @@
                                             for a text that is not an option; data-create-label is its text) and data-suggest-url="/y" (GET, the answer [ { value } | { name } ] or { items }:
                                             "Suggestions" above "All" while nothing is chosen). MatUi.picker.set(wrapper, value), .addOption(wrapper, { value, name, description, tags })
                                             and .suggest(wrapper, items) do the same from code.
+                                            A list too long for the page (FORM-25): data-source-url="/x" asks GET /x?q=<text>&page=<n> when the panel opens and as the text changes,
+                                            the answer { items: [ { value, name, description? } ], more, total? }; "Show more" fetches the next page. The options in the markup are the chosen ones; data-source-with="name, ..." sends those fields of the form along.
      data-calendar                         a calendar that is always shown (FORM-18); the real input inside is .mat-calendar__input and posts 2026-10-10, a period
                                             2026-10-10..2026-10-14 or several dates 2026-10-10,2026-10-12. data-mode="single|range|multiple", data-min / data-max (a date,
                                             today, tomorrow, +2d, -1w, +3m, +1y), data-disabled ("2026-10-14,2026-10-20..2026-10-24"), data-disabled-weekdays ("0,6", 0 is Sunday),
@@ -126,10 +129,18 @@
                                             data-search-url="/api/search" (GET ?q=text&limit=8, the answer { groups: [ { name, items: [ { title, text, href, icon, kind, id } ] } ] }) or
                                             data-items='[...]' (the same as local data), data-min (the least number of characters, 1), data-delay (ms before a question is sent, 120),
                                             data-limit (8), data-results-url="/Search" (the last row "All results for ..." goes to <url>?q=text), data-recent="key" (the last five choices are
-                                            remembered per app and key and shown while the field is empty and focused), data-key="/,mod+k" (keys that focus the field; mod is Ctrl or Cmd; a plain key
-                                            that another element has as data-shortcut stays that element's). In the header bar (.mat-topbar__search, SHELL-20) a phone gets an icon button; on a phone
+                                            remembered per app and key and shown while the field is empty and focused), data-key="/" (plain keys that focus the field, quietly: no key is drawn in it,
+                                            no Ctrl or Cmd; a key that another element has as data-shortcut stays that element's). In the header bar (.mat-topbar__search, SHELL-20) a phone gets an icon button; on a phone
                                             the focused field is a full-screen panel with an X. Events: mat:search-select (cancelable), mat:search-results. API: MatUi.search.init / setItems /
                                             open / close / clear / focus / value. The texts: data-sr-<name> on <html>
+     data-app-menu                      on a <template> with JSON inside: the menus a shell (MatOS) shows in its bar while the page is in its window in front (docs/PLATFORM.md "The menus of the
+                                            window in front"). data-app-shell="origins" names the shells it answers besides its own origin. A command item clicks [data-app-command="command"],
+                                            data-app-command-when="changed" keeps it disabled until its form changed. Event: mat:app-command. API: MatUi.appMenu.set / item / update
+     data-wizard                            an assistant that leads through steps in one page (FORM-26): <form class="mat-form mat-wizard" data-wizard novalidate> of several .mat-wizard__step, the bar
+                                            .mat-steps, [data-wizard-status] ("Step 3 of 5: Contact") and the buttons [data-wizard-next], [data-wizard-back], [data-wizard-skip] and [data-wizard-submit]. The script shows
+                                            one step, checks it before Continue (FORM-05), marks the bar, moves the focus to the title of the step and says the step in a live region. data-optional on a step offers
+                                            Skip, data-label names it, data-start="2" is the first one shown (a step with an error is shown first). A wizard of one page per step is plain markup and needs no
+                                            script. Event: mat:wizard-step (cancelable). API: MatUi.wizard.init / go / next / back / current. The texts: data-wz-<name> on <html>
 
    Events (CustomEvents named after the control and what happened; this is all of them, docs/ADOPTING.md section 3b has the same list as a table and a test holds both to the code).
    Each is sent on the element it is about and bubbles, so one listener on document hears them all, except the first four: they are sent on <html> and do not bubble
@@ -157,6 +168,8 @@
      mat:upload-refused   .mat-upload      { refused, source }: files that were not taken, each with its reason
      mat:search-results   .mat-search      { query, count, source }: suggestions were drawn (source: local, server or error)
      mat:search-select    .mat-search      { item, group, query, source }: an option was chosen (source: result, recent or all); cancelable: preventDefault means the app takes over, nothing is followed
+     mat:wizard-step      .mat-wizard      { wizard, from, to, direction }: another step is about to be shown (steps count from 1, direction: forward or back); cancelable: preventDefault keeps the wizard on its step
+     mat:app-command      the template { command }: the shell (MatOS) passed on a chosen item of the menus of data-app-menu; sent on <body> when the menus came from MatUi.appMenu.set
    ========================================================================== */
 (function () {
   'use strict';
@@ -849,25 +862,21 @@
   }
   doc.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('[data-item-filter]')) { ilFilter(e.target); } });
 
-  // ---- selection: the checks of the rows are the ones of tables (data-select-row, data-select-all); the select-all check works on the rows that are shown
+  // ---- selection: the checks of the rows are the ones of tables (data-select-row, data-select-all); the select-all check works on the rows that are shown and
+  // can be chosen (selOpen, the rule of tables)
   function ilHolds(box) { return box.classList.contains('mat-itemlist') || !!$('.mat-itemlist', box); }
   function ilSelection(box) {
     updateSelection(box);
-    var checks = $$('input[data-select-row]', box);
-    checks.forEach(function (c) { var r = c.closest('.mat-item'); if (r) { r.classList.toggle('is-selected', c.checked); } });
-    var shown = checks.filter(function (c) { var r = c.closest('.mat-item'); return !(r && r.hidden); });
-    var all = $('input[data-select-all]', box);
-    var n = shown.filter(function (c) { return c.checked; }).length;
-    if (all) { all.checked = shown.length > 0 && n === shown.length; all.indeterminate = n > 0 && n < shown.length; }
+    $$('input[data-select-row]', box).forEach(function (c) { var r = c.closest('.mat-item'); if (r) { r.classList.toggle('is-selected', c.checked); } });
   }
   doc.addEventListener('change', function (e) {
     var t = e.target;
     var box = t.closest && t.closest('[data-selectable]');
     if (!box || !t.matches || !ilHolds(box) || !t.matches('input[data-select-all], input[data-select-row]')) { return; }
-    // the handler of tables would count the rows that are hidden by a filter: this one is for lists
+    // a list marks its .mat-item rows too: this handler is for lists, the one of tables does not run
     e.stopImmediatePropagation();
     if (t.matches('input[data-select-all]')) {
-      $$('input[data-select-row]', box).forEach(function (c) { var r = c.closest('.mat-item'); if (!(r && r.hidden)) { c.checked = t.checked; } });
+      $$('input[data-select-row]', box).forEach(function (c) { if (selOpen(box, c)) { c.checked = t.checked; } });
     }
     ilSelection(box);
   });
@@ -1314,22 +1323,44 @@
     }
     box.hidden = bad.length === 0;
   }
+  // The fields of `scope` (the whole form, or one step of a wizard) are checked: a wrong one gets its message and an entry in the summary, a right one loses its message.
+  // The wrong ones come back (a group of radio buttons once); the first of them is for the focus.
+  function validateFields(form, scope) {
+    var fields = $$('input, select, textarea', scope);
+    var bad = fields.filter(function (i) { return !i.disabled && !i.checkValidity(); });
+    fields.forEach(function (i) { if (!bad.includes(i)) { showError(i, ''); } });
+    bad = bad.filter(function (i, n) { return i.type !== 'radio' || !i.name || bad.findIndex(function (o) { return o.type === 'radio' && o.name === i.name; }) === n; });
+    summarize(form, bad);
+    bad.forEach(function (i) { showError(i, messageFor(i)); });
+    return bad;
+  }
   doc.addEventListener('submit', function (e) {
     var form = e.target;
     if (!form.matches || !form.matches('form.mat-form, form[data-validate]') || e.defaultPrevented) { return; }
     // A submit button with formnovalidate (Delete, Save as draft) sends the form as it is, like the browser does: nothing is checked and no message is written.
     if (e.submitter && e.submitter.hasAttribute('formnovalidate')) { return; }
-    var bad = $$('input, select, textarea', form).filter(function (i) { return !i.disabled && !i.checkValidity(); });
-    $$('input, select, textarea', form).forEach(function (i) { if (!bad.includes(i)) { showError(i, ''); } });
-    // a group of radio buttons has one message
-    bad = bad.filter(function (i, n) { return i.type !== 'radio' || !i.name || bad.findIndex(function (o) { return o.type === 'radio' && o.name === i.name; }) === n; });
-    summarize(form, bad);
+    var bad = validateFields(form, form);
     if (bad.length) {
       e.preventDefault();
-      bad.forEach(function (i) { showError(i, messageFor(i)); });
       bad[0].focus();
     }
   }, true);
+  // A POST form is sent once. A second submit of the same form right after the first - Enter pressed while a complete code sends
+  // itself (data-submit), a double click - is dropped: the second request reaches the server after the first one has changed what
+  // the form was made for (a sign-in that already happened turns its token down with a 400). This listener bubbles, so it runs after
+  // validation and data-confirm and does not mark a form they stopped. A form whose answer does not replace the page (a download,
+  // another target) can be sent again after 2 s, a page brought back by Back at once; a GET form (a filter) is never held back.
+  doc.addEventListener('submit', function (e) {
+    var form = e.target, sub = e.submitter;
+    if (e.defaultPrevented || !form.matches || !form.matches('form')) { return; }
+    var method = ((sub && sub.getAttribute('formmethod')) || form.getAttribute('method') || 'get').toLowerCase();
+    var target = (sub && sub.getAttribute('formtarget')) || form.getAttribute('target') || '';
+    if (method !== 'post' || (target && target !== '_self')) { return; }
+    var now = Date.now();
+    if (form._matSentAt && now - form._matSentAt < 2000) { e.preventDefault(); return; }
+    form._matSentAt = now;
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { $$('form').forEach(function (f) { f._matSentAt = 0; }); } });
   // (typing in the text field of a tag input says nothing: the value is the real input's, and it changes when a tag is added)
   doc.addEventListener('input', function (e) { var i = e.target; if (i.closest && !i.classList.contains('mat-tagfield__input') && i.closest('.mat-field.is-invalid') && i.checkValidity()) { showError(i, ''); } });
 
@@ -1602,15 +1633,28 @@
   // An element with data-selectable holds a table, a gallery or a list of cards with a checkbox per item (data-select-row), maybe one that selects all of them
   // (data-select-all) and a bulk bar ([data-bulk-bar] with [data-bulk-count]) that is shown only while something is selected. The item of a ticked check is marked
   // is-selected: its table row, its .mat-tile, or the nearest element with data-select-item (a card, the row of a list of the app's own).
+  // The check for all acts on the checks that are open: shown (no element between it and the box is hidden, so a row a filter hid is left alone) and not disabled
+  // (an item that cannot be chosen, one in use); it is ticked when all of them are, in between when some are. The count is what a form sends: the ticked checks
+  // that are not disabled.
+  function selOpen(box, check) {
+    if (check.disabled) { return false; }
+    for (var el = check.parentElement; el && el !== box; el = el.parentElement) { if (el.hidden) { return false; } }
+    return true;
+  }
   function updateSelection(box) {
     var rows = $$('input[data-select-row]', box);
     var all = $('input[data-select-all]', box);
-    var selected = rows.filter(function (r) { return r.checked; }).length;
+    var selected = rows.filter(function (r) { return r.checked && !r.disabled; }).length;
     rows.forEach(function (r) {
       var item = r.closest('tr, .mat-tile, [data-select-item]');
       if (item && box.contains(item)) { item.classList.toggle('is-selected', r.checked); }
     });
-    if (all) { all.checked = rows.length > 0 && selected === rows.length; all.indeterminate = selected > 0 && selected < rows.length; }
+    if (all) {
+      var open = rows.filter(function (r) { return selOpen(box, r); });
+      var ticked = open.filter(function (r) { return r.checked; }).length;
+      all.checked = open.length > 0 && ticked === open.length;
+      all.indeterminate = ticked > 0 && ticked < open.length;
+    }
     var bar = $('[data-bulk-bar]', box);
     if (bar) {
       bar.hidden = selected === 0;
@@ -1623,7 +1667,7 @@
     var box = t.closest && t.closest('[data-selectable]');
     if (!box || !t.matches) { return; }
     if (t.matches('input[data-select-all]')) {
-      $$('input[data-select-row]', box).forEach(function (r) { r.checked = t.checked; });
+      $$('input[data-select-row]', box).forEach(function (r) { if (selOpen(box, r)) { r.checked = t.checked; } });
       updateSelection(box);
     } else if (t.matches('input[data-select-row]')) {
       updateSelection(box);
@@ -1947,7 +1991,8 @@
       from: 'From', to: 'To', hour: 'Hour', minute: 'Minute', ampm: 'AM or PM', typeTime: 'Type a time', nextDay: 'next day', durHM: '{0} h {1} min', durH: '{0} h', durM: '{0} min',
       colours: 'Colours', hue: 'Hue', area: 'Saturation and brightness', areaValue: 'Saturation {0}%, brightness {1}%', hex: 'Hex colour',
       whiteText: 'White text', darkText: 'Dark text', lvAAA: 'AAA', lvAA: 'AA', lvLarge: 'large text only', lvLow: 'too low',
-      phTags: 'Add a tag', removeTag: 'Remove tag {0}', tagRemoved: 'Removed {0}', tagDuplicate: '{0} is already there', tagMax: 'At most {0} tags', tagStrict: 'Choose one of the suggestions', suggestions: 'Suggestions'
+      phTags: 'Add a tag', removeTag: 'Remove tag {0}', tagRemoved: 'Removed {0}', tagDuplicate: '{0} is already there', tagMax: 'At most {0} tags', tagStrict: 'Choose one of the suggestions', suggestions: 'Suggestions',
+      loading: 'Loading …', loadFailed: 'The list could not be loaded.', retry: 'Try again', showMore: 'Show more', shownOf: '{0} of {1} shown', typeToSearch: 'Type to search.'
     },
     de: {
       apply: 'Übernehmen', cancel: 'Abbrechen', clear: 'Löschen', close: 'Schließen', done: 'Fertig', today: 'Heute', now: 'Jetzt',
@@ -1963,7 +2008,8 @@
       from: 'Von', to: 'Bis', hour: 'Stunde', minute: 'Minute', ampm: 'Vor- oder nachmittags', typeTime: 'Uhrzeit eintippen', nextDay: 'am nächsten Tag', durHM: '{0} Std. {1} Min.', durH: '{0} Std.', durM: '{0} Min.',
       colours: 'Farben', hue: 'Farbton', area: 'Sättigung und Helligkeit', areaValue: 'Sättigung {0} %, Helligkeit {1} %', hex: 'Hex-Farbe',
       whiteText: 'Weiße Schrift', darkText: 'Dunkle Schrift', lvAAA: 'AAA', lvAA: 'AA', lvLarge: 'nur große Schrift', lvLow: 'zu niedrig',
-      phTags: 'Tag hinzufügen', removeTag: 'Tag {0} entfernen', tagRemoved: '{0} entfernt', tagDuplicate: '{0} ist schon vorhanden', tagMax: 'Höchstens {0} Tags', tagStrict: 'Bitte einen Vorschlag wählen', suggestions: 'Vorschläge'
+      phTags: 'Tag hinzufügen', removeTag: 'Tag {0} entfernen', tagRemoved: '{0} entfernt', tagDuplicate: '{0} ist schon vorhanden', tagMax: 'Höchstens {0} Tags', tagStrict: 'Bitte einen Vorschlag wählen', suggestions: 'Vorschläge',
+      loading: 'Wird geladen …', loadFailed: 'Die Liste ließ sich nicht laden.', retry: 'Erneut versuchen', showMore: 'Mehr anzeigen', shownOf: '{0} von {1} angezeigt', typeToSearch: 'Zum Suchen tippen.'
     }
   };
   var PK_SWATCHES = ['#dc2626', '#ea580c', '#d97706', '#ca8a04', '#65a30d', '#16a34a', '#0d9488', '#0891b2', '#0284c7', '#2563eb', '#4f46e5', '#7c3aed', '#a21caf', '#db2777', '#e11d48', '#475569', '#1f2937', '#78716c'];
@@ -2621,6 +2667,90 @@
     return wrap._matPicker || null;
   }
 
+  // ---- select: the options come from the server (data-source-url, FORM-25)
+  // For a list that is too long to put into the page (accounts, customers, instances): the panel always has the search field and asks
+  // GET <url>?q=<text>&page=<n> (n from 1) as the text changes (after a short pause) and when it opens; the answer is { "items": [ { "value", "name",
+  // "description"? } ], "more": true|false, "total"?: n } (or a bare array). The first page replaces the list, "Show more" appends the next one. The options that
+  // the page wrote into the wrapper are the chosen values, so the closed field can name them before anything was asked; they stay in the list, hidden while
+  // a search does not find them. An answer that arrives after a newer question is thrown away.
+  function sourceOption(p, item) {
+    var o = doc.createElement('button');
+    o.type = 'button';
+    o.className = 'mat-picker__option';
+    o.setAttribute('data-value', String(item.value));
+    o.setAttribute('role', 'option');
+    o.setAttribute('aria-selected', 'false');
+    o.tabIndex = -1;
+    var text = doc.createElement('span');
+    text.className = 'mat-picker__text';
+    var name = doc.createElement('span');
+    name.className = 'mat-picker__name';
+    name.textContent = typeof item.name === 'string' && item.name ? item.name : String(item.value);
+    text.appendChild(name);
+    if (typeof item.description === 'string' && item.description) {
+      var desc = doc.createElement('span');
+      desc.className = 'mat-picker__desc';
+      desc.textContent = item.description;
+      text.appendChild(desc);
+    }
+    o.appendChild(text);
+    o.insertAdjacentHTML('beforeend', '<span class="mat-picker__check" aria-hidden="true">' + icon('check') + '</span>');
+    return o;
+  }
+  function sourceStatus(p, state) {
+    p.sourceState = state;
+    var shown = shownReal(p).length;
+    p.sourceMoreBtn.hidden = state !== 'done' || !p.sourceMore;
+    p.sourceRetry.hidden = state !== 'failed';
+    p.sourceInfo.textContent = state === 'loading' ? pkTextOf(p, 'loading')
+      : state === 'failed' ? pkTextOf(p, 'loadFailed')
+      : p.sourceMore && typeof p.sourceTotal === 'number' ? pkTextOf(p, 'shownOf', shown, p.sourceTotal) : '';
+    p.sourceInfo.hidden = !p.sourceInfo.textContent;
+    p.empty.hidden = state !== 'done' || shown > 0;
+    p.wrap.classList.toggle('is-loading', state === 'loading');
+    if (pickerOpen === p) { p.relayout(); }
+  }
+  function sourceFetch(p, page) {
+    var q = p.search.value.trim();
+    var seq = p.sourceSeq = (p.sourceSeq || 0) + 1;
+    clearTimeout(p.sourceTimer);
+    sourceStatus(p, 'loading');
+    var url = p.sourceUrl + (p.sourceUrl.indexOf('?') >= 0 ? '&' : '?') + 'q=' + encodeURIComponent(q) + '&page=' + page;
+    // data-source-with="customer, region": the values of those fields of the form go along, so a list can depend on another choice
+    var form = p.wrap.closest('form');
+    (p.wrap.getAttribute('data-source-with') || '').split(',').map(function (n) { return n.trim(); }).filter(Boolean).forEach(function (n) {
+      var field = form && form.elements.namedItem(n);
+      if (field && field.length !== undefined && !field.tagName) { field = Array.prototype.filter.call(field, function (x) { return x.checked; })[0] || field[0]; }
+      url += '&' + encodeURIComponent(n) + '=' + encodeURIComponent(field && !field.disabled ? field.value || '' : '');
+    });
+    fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (res) { if (!res.ok) { throw new Error('source: ' + res.status); } return res.json(); })
+      .then(function (data) { if (seq === p.sourceSeq) { sourceRender(p, data, page, q); } })
+      .catch(function () { if (seq === p.sourceSeq) { p.sourceFailedPage = page; sourceStatus(p, 'failed'); } });
+  }
+  function sourceRender(p, data, page, q) {
+    var items = Array.isArray(data) ? data : data && Array.isArray(data.items) ? data.items : [];
+    var vals = selValues(p);
+    if (page === 1) {
+      // a new question: what is not chosen goes, what is chosen stays (for the closed field) but only shows when this answer has it
+      realOptions(p).forEach(function (o) { if (vals.indexOf(o.getAttribute('data-value') || '') >= 0) { o.hidden = true; } else { o.remove(); } });
+    }
+    items.forEach(function (item) {
+      if (!item || typeof item !== 'object' || item.value === undefined || item.value === null || String(item.value) === '') { return; }
+      var known = optionByValue(p, String(item.value));
+      var o = known || sourceOption(p, item);
+      o.hidden = false;
+      p.list.appendChild(o); // in the order of the answer
+    });
+    p.sourcePage = page;
+    p.sourceQuery = q;
+    p.sourceMore = !!(data && !Array.isArray(data) && data.more);
+    p.sourceTotal = data && !Array.isArray(data) && typeof data.total === 'number' ? data.total : null;
+    p.empty.textContent = q ? pkTextOf(p, 'noResults') : pkTextOf(p, 'noResults');
+    syncPicker(p.wrap);
+    sourceStatus(p, 'done');
+  }
+
   KINDS.select = {
     icon: 'chevron-down',
     init: function (p) {
@@ -2629,6 +2759,7 @@
       p.createUrl = p.wrap.getAttribute('data-create-url') || '';
       p.create = !!p.createUrl;
       p.suggestUrl = p.wrap.getAttribute('data-suggest-url') || '';
+      p.sourceUrl = p.wrap.getAttribute('data-source-url') || '';
       p.list = $('.mat-picker__options', p.wrap) || doc.createElement('div');
       var panel = pkPanel(p);
       panel.classList.add('mat-picker__panel--list');
@@ -2644,7 +2775,7 @@
         if (!$('.mat-picker__check', o)) { o.insertAdjacentHTML('beforeend', '<span class="mat-picker__check" aria-hidden="true">' + icon('check') + '</span>'); }
       });
       // creating needs the text that is typed, so a select that can create always has the search field
-      if (p.wrap.hasAttribute('data-search') || p.create) {
+      if (p.wrap.hasAttribute('data-search') || p.create || p.sourceUrl) {
         var search = doc.createElement('div');
         search.className = 'mat-picker__search';
         search.innerHTML = icon('search') + '<input type="search" class="mat-input" autocomplete="off" aria-label="' + esc(pkText('search')) + '" placeholder="' + esc(pkText('search')) + '">';
@@ -2668,6 +2799,30 @@
       p.empty.hidden = true;
       p.empty.textContent = pkText('noResults');
       p.body.appendChild(p.empty);
+      if (p.sourceUrl) {
+        // under the list: how much of it is shown (or that it is loading, or failed), "Show more" and "Try again"
+        var foot = doc.createElement('div');
+        foot.className = 'mat-picker__source';
+        p.sourceInfo = doc.createElement('p');
+        p.sourceInfo.className = 'mat-picker__status';
+        p.sourceInfo.setAttribute('role', 'status');
+        p.sourceInfo.setAttribute('aria-live', 'polite');
+        p.sourceInfo.hidden = true;
+        p.sourceMoreBtn = doc.createElement('button');
+        p.sourceMoreBtn.type = 'button';
+        p.sourceMoreBtn.className = 'mat-btn mat-btn--ghost mat-btn--sm mat-picker__more';
+        p.sourceMoreBtn.textContent = pkTextOf(p, 'showMore');
+        p.sourceMoreBtn.hidden = true;
+        p.sourceRetry = doc.createElement('button');
+        p.sourceRetry.type = 'button';
+        p.sourceRetry.className = 'mat-btn mat-btn--secondary mat-btn--sm mat-picker__retry';
+        p.sourceRetry.textContent = pkTextOf(p, 'retry');
+        p.sourceRetry.hidden = true;
+        foot.appendChild(p.sourceInfo);
+        foot.appendChild(p.sourceMoreBtn);
+        foot.appendChild(p.sourceRetry);
+        p.body.appendChild(foot);
+      }
       if (p.create) {
         // the row that creates, the message that says why it did not work (read aloud when it changes) and the place where the result is announced
         p.createMsg = doc.createElement('p');
@@ -2715,7 +2870,7 @@
       if (p.multiple) {
         // the names while there are one or two of them, "All selected" when every one of more than two is chosen, else the count
         var names = chosen.map(optionName);
-        out.textContent = chosen.length === all.length && all.length > 2 ? pkText('allSelected') : chosen.length <= 2 ? names.join(', ') : pkText('selectedCount', chosen.length);
+        out.textContent = !p.sourceUrl && chosen.length === all.length && all.length > 2 ? pkText('allSelected') : chosen.length <= 2 ? names.join(', ') : pkText('selectedCount', chosen.length);
         return;
       }
       var img = $('.mat-picker__img', chosen[0]);
@@ -2735,7 +2890,8 @@
     },
     open: function (p) {
       if (p.createMsg) { createError(p, ''); }
-      if (p.search) { p.search.value = ''; filterOptions(p, ''); }
+      if (p.sourceUrl) { p.search.value = ''; sourceFetch(p, 1); }
+      else if (p.search) { p.search.value = ''; filterOptions(p, ''); }
       selAllSync(p);
       // suggestions are fetched when the panel is opened for the first time with nothing chosen (and asked for again if that failed)
       if (p.suggestUrl && !p.suggestLoaded && !p.suggestLoading && !selValues(p).length) { fetchSuggestions(p); }
@@ -2747,6 +2903,8 @@
     },
     click: function (p, t) {
       if (p.all && t.closest('.mat-picker__all')) { selToggleAll(p); return; }
+      if (p.sourceUrl && t.closest('.mat-picker__more')) { sourceFetch(p, (p.sourcePage || 0) + 1); return; }
+      if (p.sourceUrl && t.closest('.mat-picker__retry')) { sourceFetch(p, p.sourceFailedPage || 1); return; }
       var o = t.closest('.mat-picker__option');
       if (!o || o.disabled) { return; }
       if (o === p.createRow) { pkCreate(p, p.createName); return; }
@@ -2759,7 +2917,12 @@
       // a suggested row goes away once something is chosen: the focus stays on the option itself
       focusOption(p, isReal(o) ? o : optionByValue(p, v) || o);
     },
-    input: function (p, t) { if (t === p.search) { if (p.createMsg) { createError(p, ''); } filterOptions(p, t.value); } },
+    input: function (p, t) {
+      if (t !== p.search) { return; }
+      if (p.sourceUrl) { clearTimeout(p.sourceTimer); p.sourceTimer = setTimeout(function () { sourceFetch(p, 1); }, 250); return; }
+      if (p.createMsg) { createError(p, ''); }
+      filterOptions(p, t.value);
+    },
     // Arrow keys, Home and End walk the rows ("Select all" first); Space (or Enter) on a row is the click of its button, so it toggles the option
     keys: function (p, e) {
       var t = e.target, opts = visibleOptions(p), rows = selRows(p), o = t.closest('.mat-picker__option'), onAll = !!p.all && t === p.all;
@@ -7362,7 +7525,8 @@
   // text, href, icon, kind, id } ] } ] }) or from local data (data-items, MatUi.search.setItems): an answer that arrives late is dropped (a counter and an AbortController), a failed request shows
   // a row and typing goes on, a slow one shows a loading row after 200 ms. The part of a title that matches the text is wrapped in mark.mat-search__hit made of DOM text nodes, never markup, and a
   // link is only followed when it is an http or https address. data-recent="key" keeps the last five choices in localStorage (per app and key) and shows them while the field is focused and empty.
-  // data-key="/,mod+k" focuses the field: a plain key that another element of the page has as data-shortcut stays that element's, mod is Ctrl or Cmd. On a phone the focused field is a
+  // data-key="/" focuses the field quietly (plain keys only, no badge in the field, no Ctrl+K: it is a search, not a command palette); a key that another element of the page has as
+  // data-shortcut stays that element's. On a phone the focused field is a
   // full-screen panel with the field on top and an X at the top right; in the header bar (.mat-topbar__search) it is an icon button there. Events on the wrapper: mat:search-select (cancelable;
   // detail.item, group, query, source) and mat:search-results (detail.query, count, source). API: MatUi.search.init / setItems / open / close / clear / focus / value.
   var SRCH_TEXT = {
@@ -7370,13 +7534,13 @@
       label: 'Search', clear: 'Clear the search', close: 'Close the search', open: 'Search',
       suggestions: 'Suggestions', recentList: 'Recent searches', recent: 'Recent searches', clearRecent: 'Clear recent', recentCleared: 'Recent searches cleared',
       count: '{0} suggestions', countOne: '1 suggestion', none: 'No results for “{0}”', noneShort: 'No results', loading: 'Searching …',
-      error: 'Search is not available', errorHint: 'You can still press Enter to search.', all: 'All results for “{0}”', hintKey: 'Press {0} to search'
+      error: 'Search is not available', errorHint: 'You can still press Enter to search.', all: 'All results for “{0}”'
     },
     de: {
       label: 'Suchen', clear: 'Suche leeren', close: 'Suche schließen', open: 'Suchen',
       suggestions: 'Vorschläge', recentList: 'Letzte Suchen', recent: 'Letzte Suchen', clearRecent: 'Verlauf löschen', recentCleared: 'Letzte Suchen gelöscht',
       count: '{0} Vorschläge', countOne: '1 Vorschlag', none: 'Keine Treffer für „{0}“', noneShort: 'Keine Treffer', loading: 'Suche läuft …',
-      error: 'Die Suche ist nicht verfügbar', errorHint: 'Mit der Eingabetaste lässt sich trotzdem suchen.', all: 'Alle Treffer für „{0}“', hintKey: '{0} drücken, um zu suchen'
+      error: 'Die Suche ist nicht verfügbar', errorHint: 'Mit der Eingabetaste lässt sich trotzdem suchen.', all: 'Alle Treffer für „{0}“'
     }
   };
 
@@ -7775,23 +7939,17 @@
     if (s.input.select) { s.input.select(); }
   }
 
-  // ---- the keys that focus a field (data-key="/,mod+k") and the hint that says which one works here
+  // ---- the plain keys that focus a field (data-key="/"): nothing is drawn for them, and a key with a modifier is not one
   function srKeyList(s) {
-    return (s.wrap.getAttribute('data-key') || '').split(',').map(function (part) {
-      var p = part.trim().toLowerCase(), mod = /^(mod|ctrl|cmd)\+/.test(p);
-      return { mod: mod, key: mod ? p.replace(/^[a-z]+\+/, '') : p };
-    }).filter(function (k) { return k.key.length > 0; });
+    return (s.wrap.getAttribute('data-key') || '').split(',').map(function (part) { return part.trim().toLowerCase(); })
+      .filter(function (k) { return k.length > 0 && !/.\+./.test(k); });
   }
   function srKeyTaken(s, key) {
     return $$('[data-shortcut]').some(function (el) { return el.getAttribute('data-shortcut') === key && !s.wrap.contains(el); });
   }
   function srKeysSync(s) {
-    var mac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || '');
-    var keys = srKeyList(s).filter(function (k) { return k.mod || !srKeyTaken(s, k.key); });
-    s.hint.hidden = !keys.length;
-    s.hint.textContent = keys.length ? (keys[0].mod ? (mac ? '⌘' : 'Ctrl ') + keys[0].key.toUpperCase() : keys[0].key) : '';
-    var shortcuts = keys.map(function (k) { return k.mod ? 'Control+' + k.key.toUpperCase() + ' Meta+' + k.key.toUpperCase() : k.key; });
-    if (shortcuts.length) { s.input.setAttribute('aria-keyshortcuts', shortcuts.join(' ')); } else { s.input.removeAttribute('aria-keyshortcuts'); }
+    var keys = srKeyList(s).filter(function (k) { return !srKeyTaken(s, k); });
+    if (keys.length) { s.input.setAttribute('aria-keyshortcuts', keys.join(' ')); } else { s.input.removeAttribute('aria-keyshortcuts'); }
   }
   function srShortcut(e) {
     if (e.defaultPrevented || e.repeat || !e.key) { return; }
@@ -7800,8 +7958,8 @@
     var key = e.key.toLowerCase();
     var found = $$('.mat-search[data-key]').filter(function (w) {
       var s = w._matSearch;
-      return s && !s.input.disabled && w.getClientRects().length > 0 && srKeyList(s).some(function (k) {
-        return k.key === key && (k.mod ? (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey : !e.ctrlKey && !e.metaKey && !e.altKey && !srKeyTaken(s, k.key));
+      return s && !s.input.disabled && w.getClientRects().length > 0 && !e.ctrlKey && !e.metaKey && !e.altKey && srKeyList(s).some(function (k) {
+        return k === key && !srKeyTaken(s, k);
       });
     })[0];
     if (found) { e.preventDefault(); srFocus(found._matSearch); }
@@ -7836,9 +7994,6 @@
     s.clear.title = srText('clear');
     s.clear.innerHTML = icon('x');
     s.clear.hidden = true;
-    s.hint = srEl('kbd', 'mat-search__key');
-    s.hint.setAttribute('aria-hidden', 'true');
-    s.hint.hidden = true;
     s.close = srEl('button', 'mat-btn mat-btn--ghost mat-btn--icon mat-search__close');
     s.close.type = 'button';
     s.close.setAttribute('aria-label', srText('close'));
@@ -7849,7 +8004,6 @@
     s.field.appendChild(s.lens);
     s.field.appendChild(input);
     s.field.appendChild(s.clear);
-    s.field.appendChild(s.hint);
     s.bar.appendChild(s.close);
     // in the header bar a phone gets an icon button instead of the field
     if (s.hdr) {
@@ -8034,6 +8188,249 @@
   }
   var search = { init: initSearches, setItems: srSetItems, open: srApiOpen, close: srApiClose, clear: srApiClear, focus: function (ref) { var s = srOf(ref); if (s) { srFocus(s); } }, value: srApiValue };
 
+  // ------------------------------------------------------------------------------------------------ wizard (FORM-26, matui.controls.css)
+  // An assistant that leads through steps. There are two ways to build one. Server-driven, one page per step, it is plain markup (.mat-wizard, the bar .mat-steps, one .mat-wizard__step, the
+  // buttons as links) and needs no script. All in one page it is <form class="mat-form mat-wizard" data-wizard novalidate> with several .mat-wizard__step; this is the script that makes it
+  // one: it shows one step at a time (the others are hidden, their fields stay in the form), draws the bar (is-done, is-active with aria-current="step", the hidden text of every step),
+  // writes "Step 3 of 5: Contact" into [data-wizard-status], and moves the focus to the title of the step that comes up. The live region says the same politely. Continue
+  // ([data-wizard-next]) checks the fields of the step that is shown, like a form is checked when it is sent (FORM-05), and stays where it is when one is wrong. Back ([data-wizard-back])
+  // never checks. Skip ([data-wizard-skip]) is offered on a step that has data-optional and does not check. Enter in a field is Continue until the last step; the last step shows the real
+  // submit button ([data-wizard-submit]), which sends the form (and takes the person back to a step whose field is wrong, if one of the earlier ones is). The buttons start hidden in the
+  // markup (without the script every step is shown, one under the other, and only the submit button works). A step the server sends back with an error is the one that is shown first;
+  // otherwise data-start="2" or the first one. A step is named by its data-label, or else by the text of its title. Every move sends mat:wizard-step (cancelable: the wizard stays).
+  // The words the script writes (the bar, the status, the announcement) are WZ_TEXT, English and German; data-wz-<name> on <html> changes one. API: MatUi.wizard.init / go / next / back / current,
+  // a step is a number from 1.
+  var WZ_TEXT = {
+    en: { progress: 'Setup progress', step: 'Step {0}', stepNamed: 'Step {0}, {1}', done: 'done', current: 'current', status: 'Step {0} of {1}', statusNamed: 'Step {0} of {1}: {2}' },
+    de: { progress: 'Fortschritt der Einrichtung', step: 'Schritt {0}', stepNamed: 'Schritt {0}, {1}', done: 'erledigt', current: 'aktuell', status: 'Schritt {0} von {1}', statusNamed: 'Schritt {0} von {1}: {2}' }
+  };
+
+  function wzText(key, a, b, c) {
+    var table = WZ_TEXT[(root.lang || 'en').slice(0, 2).toLowerCase()] || WZ_TEXT.en;
+    var s = root.getAttribute('data-wz-' + key.toLowerCase()) || table[key] || WZ_TEXT.en[key] || key;
+    // a function as the replacement: a label may hold a "$&"
+    return s.replace('{0}', function () { return a === undefined ? '' : a; }).replace('{1}', function () { return b === undefined ? '' : b; }).replace('{2}', function () { return c === undefined ? '' : c; });
+  }
+  function wzOf(ref) {
+    var el = typeof ref === 'string' ? (doc.getElementById(ref) || $(ref)) : ref;
+    var r = el && el.closest ? el.closest('[data-wizard]') : null;
+    return r && r._matWizard ? r._matWizard : null;
+  }
+  function wzLabel(step) {
+    var own = step.getAttribute('data-label');
+    if (own) { return own; }
+    var title = $('.mat-wizard__title', step);
+    return title ? title.textContent.replace(/\s+/g, ' ').trim() : '';
+  }
+  function wzStatus(w) {
+    var n = w.steps.length, label = wzLabel(w.steps[w.index]);
+    return label ? wzText('statusNamed', w.index + 1, n, label) : wzText('status', w.index + 1, n);
+  }
+  // the bar: an existing ol.mat-steps is kept, one is made when there is none, and it has one item for every step
+  function wzBar(w) {
+    var bar = $('.mat-steps', w.root);
+    if (!bar) {
+      bar = doc.createElement('ol');
+      bar.className = 'mat-steps';
+      bar.setAttribute('aria-label', wzText('progress'));
+      w.steps[0].parentNode.insertBefore(bar, w.steps[0]);
+    }
+    while (bar.children.length < w.steps.length) { bar.appendChild(doc.createElement('li')); }
+    while (bar.children.length > w.steps.length) { bar.removeChild(bar.lastElementChild); }
+    return bar;
+  }
+  function wzRender(w, announce) {
+    var n = w.steps.length, cur = w.index, last = cur === n - 1;
+    w.steps.forEach(function (s, i) { s.hidden = i !== cur; });
+    $$('li', wzBar(w)).forEach(function (li, i) {
+      li.classList.toggle('is-done', i < cur);
+      li.classList.toggle('is-active', i === cur);
+      if (i === cur) { li.setAttribute('aria-current', 'step'); } else { li.removeAttribute('aria-current'); }
+      var hidden = $('.mat-sr-only', li);
+      if (!hidden) { hidden = doc.createElement('span'); hidden.className = 'mat-sr-only'; li.appendChild(hidden); }
+      var label = wzLabel(w.steps[i]);
+      var text = label ? wzText('stepNamed', i + 1, label) : wzText('step', i + 1);
+      hidden.textContent = i < cur ? text + ', ' + wzText('done') : (i === cur ? text + ', ' + wzText('current') : text);
+    });
+    var status = wzStatus(w);
+    if (w.status) { w.status.textContent = status; }
+    if (w.next) { w.next.hidden = last; }
+    if (w.submit) { w.submit.hidden = !last; }
+    if (w.back) { w.back.hidden = cur === 0; }
+    if (w.skip) { w.skip.hidden = last || !w.steps[cur].hasAttribute('data-optional'); }
+    if (announce) { w.live.textContent = status; }
+  }
+  // to a step (1 to the number of steps); false when it is the one that is shown, or when mat:wizard-step was cancelled. silent = true sends no event (an app that answers it itself)
+  function wzGo(ref, step, silent) {
+    var w = wzOf(ref);
+    var to = Math.round(Number(step)) - 1;
+    if (!w || !(to >= 0 && to < w.steps.length) || to === w.index) { return false; }
+    if (silent !== true && !w.root.dispatchEvent(new CustomEvent('mat:wizard-step', { bubbles: true, cancelable: true, detail: { wizard: w.root, from: w.index + 1, to: to + 1, direction: to > w.index ? 'forward' : 'back' } }))) { return false; }
+    w.index = to;
+    wzRender(w, true);
+    var title = $('.mat-wizard__title', w.steps[to]) || w.steps[to];
+    if (!title.hasAttribute('tabindex')) { title.setAttribute('tabindex', '-1'); }
+    title.focus();
+    return true;
+  }
+  function wzNext(ref) {
+    var w = wzOf(ref);
+    if (!w || w.index >= w.steps.length - 1) { return false; }
+    var bad = validateFields(w.form || w.root, w.steps[w.index]);
+    if (bad.length) { bad[0].focus(); return false; }
+    return wzGo(w.root, w.index + 2);
+  }
+  function wzBack(ref) { var w = wzOf(ref); return w ? wzGo(w.root, w.index) : false; }
+  function wzSkip(ref) { var w = wzOf(ref); return w && w.index < w.steps.length - 1 ? wzGo(w.root, w.index + 2) : false; }
+
+  function wzInit(el) {
+    var steps = $$('.mat-wizard__step', el).filter(function (s) { return s.closest('[data-wizard]') === el; });
+    if (!steps.length) { return; }
+    var w = el._matWizard;
+    var first = !w;
+    if (first) {
+      w = el._matWizard = { root: el, index: 0 };
+      w.live = doc.createElement('div');
+      w.live.className = 'mat-sr-only';
+      w.live.setAttribute('role', 'status');
+      w.live.setAttribute('aria-live', 'polite');
+      el.appendChild(w.live);
+    }
+    w.steps = steps;
+    w.form = el.matches('form') ? el : (el.closest('form') || $('form', el));
+    if (w.form) { w.form._matWizard = w; }
+    w.status = $('[data-wizard-status]', el);
+    w.next = $('[data-wizard-next]', el);
+    w.back = $('[data-wizard-back]', el);
+    w.skip = $('[data-wizard-skip]', el);
+    w.submit = $('[data-wizard-submit]', el);
+    if (first) {
+      var start = parseInt(el.getAttribute('data-start'), 10) - 1;
+      steps.some(function (s, i) { if ($('[aria-invalid="true"], .is-invalid', s)) { start = i; return true; } return false; });
+      w.index = start >= 0 && start < steps.length ? start : 0;
+    }
+    w.index = Math.min(w.index, steps.length - 1);
+    wzRender(w, false);
+  }
+  function initWizards(scope) {
+    if (scope && scope.matches && scope.matches('[data-wizard]')) { wzInit(scope); }
+    $$('[data-wizard]', scope).forEach(wzInit);
+  }
+  doc.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-wizard-next], [data-wizard-back], [data-wizard-skip]') : null;
+    var w = b && wzOf(b);
+    if (!w) { return; }
+    e.preventDefault();
+    if (b.hasAttribute('data-wizard-next')) { wzNext(w.root); } else if (b.hasAttribute('data-wizard-back')) { wzBack(w.root); } else { wzSkip(w.root); }
+  });
+  // Sending the form before the last step (Enter in a field) is Continue. This listener is on the window, so it runs before the check of the form, which is not made then.
+  window.addEventListener('submit', function (e) {
+    var w = e.target && e.target._matWizard;
+    if (!w || w.index >= w.steps.length - 1 || (e.submitter && e.submitter.hasAttribute('formnovalidate'))) { return; }
+    e.preventDefault();
+    e.stopPropagation();
+    wzNext(w.root);
+  }, true);
+  // Sent from the last step and refused by the check of the form: a field of an earlier step is wrong, so that step is shown (the check ran first: this listener was added after it)
+  doc.addEventListener('submit', function (e) {
+    var w = e.target && e.target._matWizard;
+    if (!w || !e.defaultPrevented) { return; }
+    var field = $$('input, select, textarea', e.target).filter(function (i) { return i.getAttribute('aria-invalid') === 'true' && i.closest('.mat-wizard__step'); })[0];
+    var at = field ? w.steps.indexOf(field.closest('.mat-wizard__step')) : -1;
+    if (at >= 0 && at !== w.index && wzGo(w.root, at + 1)) { field.focus(); }
+  }, true);
+  var wizard = { init: initWizards, go: wzGo, next: wzNext, back: wzBack, current: function (ref) { var w = wzOf(ref); return w ? w.index + 1 : 0; } };
+
+  // ------------------------------------------------------------------------------- the menus of a page in a shell's bar
+  // docs/PLATFORM.md "The menus of the window in front": a page that a shell (MatOS) shows in a frame declares its menus in <template data-app-menu> (JSON). When the frame
+  // has loaded, the shell says hello (mat-shell-hello); the page answers with its menus (mat-app-menu), only to a shell it trusts (its own origin or one of data-app-shell),
+  // and takes a chosen command (mat-app-command) only from window.parent and that origin: the event mat:app-command, and a click on [data-app-command="<command>"].
+  // data-app-command-when="changed" keeps such an item disabled until its form has changed. Outside a frame nothing happens. API: MatUi.appMenu.set / item / update.
+  var AM_COMMAND = /^[A-Za-z0-9._:-]{1,64}$/;
+  var am = { origin: null, menus: null, sent: false, changed: [] };
+  function amTemplate() { return $('template[data-app-menu]'); }
+  function amTrusts(origin) {
+    if (origin === location.origin) { return true; }
+    var t = amTemplate();
+    return !!t && (t.getAttribute('data-app-shell') || '').split(/\s+/).indexOf(origin) >= 0;
+  }
+  function amRead() {
+    var t = amTemplate();
+    if (!t) { return null; }
+    try {
+      var data = JSON.parse((t.content || t).textContent || '');
+      return data && Array.isArray(data.menus) ? data.menus : [];
+    } catch (e) { return []; }
+  }
+  function amTarget(command) { return AM_COMMAND.test(command) ? $('[data-app-command="' + command + '"]') : null; }
+  function amWaits(el) {
+    if (el.disabled || el.getAttribute('aria-disabled') === 'true') { return true; }
+    return el.getAttribute('data-app-command-when') === 'changed' && am.changed.indexOf(el.form || el.closest('form')) < 0;
+  }
+  // a copy of the menus with the state of their elements: an item of a command whose element waits (disabled, or its form unchanged) is disabled, unless the page said otherwise
+  function amState(items) {
+    return items.map(function (it) {
+      if (!it || typeof it !== 'object') { return it; }
+      var copy = {};
+      Object.keys(it).forEach(function (k) { copy[k] = it[k]; });
+      if (Array.isArray(it.items)) { copy.items = amState(it.items); }
+      var el = typeof it.command === 'string' && it.disabled === undefined ? amTarget(it.command) : null;
+      if (el) { copy.disabled = amWaits(el); }
+      return copy;
+    });
+  }
+  function amMenus() { return am.menus || amRead(); }
+  function amSend() {
+    var menus = amMenus();
+    if (!am.origin || (!menus && !am.sent)) { return; }
+    am.sent = true;
+    window.parent.postMessage({ type: 'mat-app-menu', version: 1, menus: amState(menus || []) }, am.origin);
+  }
+  function amHas(items, command) {
+    return items.some(function (it) { return it && !it.hidden && !it.disabled && (it.command === command || (Array.isArray(it.items) && amHas(it.items, command))); });
+  }
+  function amRun(command) {
+    var menus = amMenus();
+    if (!menus || !AM_COMMAND.test(command) || !amHas(amState(menus), command)) { return; }
+    (amTemplate() || doc.body).dispatchEvent(new CustomEvent('mat:app-command', { bubbles: true, detail: { command: command } }));
+    var el = amTarget(command);
+    if (el && !amWaits(el)) { el.click(); }
+  }
+  if (window.parent !== window) {
+    window.addEventListener('message', function (e) {
+      if (e.source !== window.parent || !e.data || typeof e.data !== 'object') { return; }
+      if (e.data.type === 'mat-shell-hello' && amTrusts(e.origin)) { am.origin = e.origin; amSend(); return; }
+      if (e.data.type === 'mat-app-command' && am.origin && e.origin === am.origin && typeof e.data.command === 'string') { amRun(e.data.command); }
+    });
+    // a form with an element that waits for a change: the first change offers its item
+    var amChange = function (e) {
+      var form = e.target && e.target.form;
+      if (!form || am.changed.indexOf(form) >= 0 || !$('[data-app-command-when="changed"]', form)) { return; }
+      am.changed.push(form);
+      amSend();
+    };
+    doc.addEventListener('input', amChange, true);
+    doc.addEventListener('change', amChange, true);
+  }
+  function amFind(items, command, fn) {
+    items.forEach(function (it) {
+      if (!it || typeof it !== 'object') { return; }
+      if (it.command === command) { fn(it); }
+      if (Array.isArray(it.items)) { amFind(it.items, command, fn); }
+    });
+  }
+  var appMenu = {
+    set: function (menus) { am.menus = Array.isArray(menus) ? menus : null; amSend(); },
+    item: function (command, props) {
+      if (!am.menus) { am.menus = amRead() || []; }
+      amFind(am.menus, command, function (it) {
+        ['disabled', 'checked', 'hidden', 'label'].forEach(function (k) { if (props && Object.prototype.hasOwnProperty.call(props, k)) { it[k] = props[k]; } });
+      });
+      amSend();
+    },
+    update: function () { am.menus = null; amSend(); }
+  };
+
   // ------------------------------------------------------------------------------------------------------- init
   // a meter is filled by data: <div class="mat-meter__fill" data-value="63"> (no inline style in the markup)
   function fillMeters(scope) {
@@ -8073,6 +8470,7 @@
     initTrees();
     initUploads();
     initSearches();
+    initWizards();
     // the saved state of the submenus is applied without animating them
     root.classList.add('mat-nav-init');
     restoreBranches();
@@ -8099,7 +8497,7 @@
   if (doc.readyState === 'loading') { doc.addEventListener('DOMContentLoaded', init); } else { init(); }
 
   window.MatUi = {
-    version: '0.8.2',
+    version: '0.13.0',
     dialog: { open: openDialog, close: closeDialog },
     confirm: confirmDialog,
     alert: alertDialog,
@@ -8122,6 +8520,8 @@
     tree: tree,
     upload: { init: initUploads, files: upFiles, add: upAddFiles, remove: upRemoveFile, clear: upClearFiles, setProgress: upSetProgress, setError: upSetError },
     search: search,
-    refresh: function (scope) { refreshDependents(scope); fillMeters(scope); initForms(scope); applyColours(scope); initPickers(scope); initOtps(scope); initCalendars(scope); initCarousels(scope); initSchedules(scope); initItemLists(scope); initRatings(scope); initTables(scope); initTrees(scope); initUploads(scope); initSearches(scope); restoreGroups(scope); }
+    wizard: wizard,
+    appMenu: appMenu,
+    refresh: function (scope) { refreshDependents(scope); fillMeters(scope); initForms(scope); applyColours(scope); initPickers(scope); initOtps(scope); initCalendars(scope); initCarousels(scope); initSchedules(scope); initItemLists(scope); initRatings(scope); initTables(scope); initTrees(scope); initUploads(scope); initSearches(scope); initWizards(scope); restoreGroups(scope); }
   };
 })();
