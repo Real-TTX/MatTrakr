@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- MatTrakr: ein Fortschrittsring (gut zwei Drittel geschafft) um ein Play-Dreieck. Icon system (Matthix.Apps proposals/icon-system): main colour #6C5CE7. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0.55" y2="1">
+      <stop offset="0" stop-color="#8A95FD"/>
+      <stop offset="1" stop-color="#5C47D4"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EEEFFF"/>
+    </linearGradient>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#280577" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#tile)"/>
+  <circle cx="128" cy="128" r="78" fill="url(#paper)" filter="url(#lift)"/>
+  <circle cx="128" cy="128" r="54" fill="none" stroke="#4825B9" stroke-opacity="0.22" stroke-width="12"/>
+  <path d="M128 74A54 54 0 1 1 77.3 146.5" fill="none" stroke="#4825B9" stroke-width="12" stroke-linecap="round"/>
+  <path d="M116 106Q116 100 121 103L150 124Q155 128 150 132L121 153Q116 156 116 150Z" fill="#4825B9" stroke="#4825B9" stroke-width="4" stroke-linejoin="round"/>
+</svg>
