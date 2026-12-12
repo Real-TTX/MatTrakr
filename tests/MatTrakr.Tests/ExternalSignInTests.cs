@@ -169,7 +169,7 @@ public sealed class ExternalSignInTests(TrakrFactory site) : IClassFixture<Trakr
     public async Task The_sign_in_starts_a_session_that_keeps_the_id_token()
     {
         var http = new DefaultHttpContext();
-        var person = new MatIdentityPerson("sub-s", "s@example.com", "Sam", "sam", null, "id-token-of-sam", new ClaimsPrincipal());
+        var person = new MatIdentityPerson("sub-s", "s@example.com", "Sam", "sam", null, "id-token-of-sam", new ClaimsPrincipal()) { EmailVerified = true };
 
         var result = await WithScopeAsync(sp =>
         {

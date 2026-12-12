@@ -80,7 +80,7 @@ public sealed class BackchannelLogoutTests(IdentityFactory site) : IClassFixture
         using var scope = site.Services.CreateScope();
         var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
         var name = "p" + Guid.NewGuid().ToString("N")[..10];
-        var person = new MatIdentityPerson(subject, name + "@example.com", name, name, null, "id-token", new ClaimsPrincipal()) { SessionId = sessionId };
+        var person = new MatIdentityPerson(subject, name + "@example.com", name, name, null, "id-token", new ClaimsPrincipal()) { SessionId = sessionId, EmailVerified = true };
 
         var result = await scope.ServiceProvider.GetRequiredService<IMatIdentityUsers>().SignInAsync(person, http, CancellationToken.None);
 

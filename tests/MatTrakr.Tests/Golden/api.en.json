@@ -1,5 +1,5 @@
 {
-  "contract": 1,
+  "contract": 2,
   "app": {
     "id": "mattrakr",
     "name": "MatTrakr",
@@ -196,6 +196,10 @@
     "/api/health",
     "/api/state",
     "/api/configure",
-    "/api/actions"
+    "/api/actions",
+    "/api/bindings",
+    "/api/connections",
+    "/api/widgets",
+    "/api/quotas"
   ]
 }

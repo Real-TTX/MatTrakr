@@ -39,7 +39,7 @@ public sealed class PlatformApiTests(TrakrFactory site) : IClassFixture<TrakrFac
 
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var root = doc.RootElement;
-        Assert.Equal(1, root.GetProperty("contract").GetInt32());
+        Assert.Equal(2, root.GetProperty("contract").GetInt32());
         var app = root.GetProperty("app");
         Assert.Equal("mattrakr", app.GetProperty("id").GetString());
         Assert.Equal("MatTrakr", app.GetProperty("name").GetString());
