@@ -11,7 +11,7 @@ ratings and sharing. One container, no cloud, no third-party account.
 
 </div>
 
-![The Books list: cover grid with status strips and star ratings below the search, filter and sort toolbar](docs/images/list-books.png)
+![The start page: the row "Weiterschauen & weiterlesen" with covers and progress, the key numbers and a card per list](docs/images/home.png)
 
 ---
 
@@ -27,18 +27,19 @@ file.
 ## At a glance
 
 **Lists & items**
-- Personal lists per user; **Movies, Series and Books** are created automatically for every new account
+- The start page shows what comes next (**Weiterschauen / Weiterlesen**), the key numbers and every list with its newest covers and progress
+- Personal lists per user; **Filme, Serien and Bücher** are created automatically for every new account
 - **Realtime search with covers**: TMDb for movies and series, Google Books for books
   (with an Open Library fallback when Google is rate-limited)
 - **Add your own entries by hand** — title, year, author/original title, description and an
   uploaded cover image (stored in the database, so it is part of the backup)
 - Move items between lists (only within the same type), no duplicates per list
-- Toolbar with search, filter and sort above every list; a fullscreen filter dialog on mobile
+- Status tabs with counts, search and sorting above every list; an entry without a picture gets a drawn cover with its title
 
 **Progress & ratings**
 - Status **Ungesehen / Gesehen** (or **Ungelesen / Gelesen**), plus **Teilweise** and **Abgebrochen**
-- **Per-season tracking** for series: tick the seasons you have seen with quick *All / Half / None*
-  buttons; the status follows automatically
+- **Per-season tracking** for series: tick the seasons you have seen, or *Alle / Keine*; the
+  status follows automatically and the cover shows how far you are
 - **Personal 5-star ratings** with an optional comment — one per person per item; everyone with
   access to the list sees *who* rated it *how*
 
@@ -50,7 +51,7 @@ file.
 **Personalisation**
 - **Light, dark and system** themes; the whole UI, including the menu, adapts
 - **Pin lists as favourites** to the sidebar and put them in your **own order**
-- Choose where the status tag sits on a cover (above, or larger below)
+- Choose where the status mark sits on a cover (a small mark in the corner, or with its word along the bottom)
 - **Installable as a PWA** (add to home screen), mobile-first layout
 
 **Operations**
@@ -61,29 +62,40 @@ file.
 
 ## Screenshots
 
-### Item detail — status shortcuts, seasons and ratings
+### A list
 
-![Series detail with status buttons, the season picker (2 of 3 seen), move-to, my rating with a comment and another user's rating](docs/images/item.png)
+![The list Bücher: name and progress, status tabs with counts, search and sorting, covers with the status mark and my stars](docs/images/list-books.png)
 
-Every type shares the same layout: status shortcuts (for series plus a per-season picker),
-an optional move, then your personal rating with a comment and the ratings of everyone else
-who shares the list below.
+### One entry: status, seasons and ratings
 
-### Home, list management and administration
+![A series with its cover, facts and description; below the status, the seasons (2 of 3 seen), my rating with a note and the ratings of others](docs/images/item.png)
 
-| Home | Listen verwalten | Administration |
+Every type shares this page: the status (for a series also the seasons), an optional move to another list, then your
+rating with a note and the ratings of everyone who shares the list.
+
+### Adding
+
+![The search for a book: hits with cover, author, year and description, each with a button to add it](docs/images/add.png)
+
+The hits come while you type. One click adds a title, another one takes it out again. What the search does not know is
+entered by hand, with a cover you search, upload and crop, or link.
+
+### Managing, sharing and administration
+
+| Listen verwalten | Public link | Administration |
 |---|---|---|
-| ![Home with a card and progress bar per list](docs/images/home.png) | ![Manage lists: reorder, pin to the sidebar, edit and delete](docs/images/manage.png) | ![Admin settings for the TMDb and Google Books API keys](docs/images/settings.png) |
+| ![Manage lists: progress, pin to the menu, order, share, edit and delete](docs/images/manage.png) | ![A list opened through its public link, without a sign-in](docs/images/shared-link.png) | ![Admin settings for the TMDb and Google Books API keys](docs/images/settings.png) |
 
-The home page shows every list with progress; *Listen verwalten* lets you rename, delete,
-**pin lists to the sidebar** and put them in your **own order**; the admin area holds users,
-list assignments, settings and backup.
+*Listen verwalten* pins lists to the menu and puts them in your **own order**. Administrators switch between
+*Listen* and *Administration* (users, assignments, settings, backup) at the foot of the menu.
 
 ### Dark theme and on the phone
 
-| Dark theme | Phone |
-|---|---|
-| ![The Books list in the dark theme](docs/images/list-books-dark.png) | ![The Series list on a phone: two covers per row, compact toolbar and the menu button](docs/images/mobile-series.png) |
+![The list Bücher in the dark theme](docs/images/list-books-dark.png)
+
+| Start | A list | An entry |
+|---|---|---|
+| ![The start page on a phone](docs/images/mobile-home.png) | ![The list Serien on a phone: two covers per row](docs/images/mobile-series.png) | ![An entry on a phone](docs/images/mobile-item.png) |
 
 ### Sign-in
 
@@ -141,7 +153,7 @@ docker run -d --name mattrakr -p 9242:9242 -v mattrakr-data:/app/data \
 
 Book search works out of the box. **Movies and series need a free TMDb API key**: create one at
 [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api), then paste it in the UI
-under **Administration → Einstellungen** and hit *Save & test TMDb*. It takes effect immediately —
+under **Administration → Einstellungen** and hit *Speichern & TMDb testen*. It takes effect immediately —
 no restart. A Google Books key is optional and only raises the daily quota.
 
 You can also set the keys ahead of time as environment variables (`Tmdb__ApiKey`,
@@ -240,9 +252,10 @@ Cover images for manual entries live **inside the database**, not on disk — a 
   one accent colour (`data-app="mattrakr"`), a shell with menu, breadcrumb and drawer, dialogs instead of
   browser pop-ups, light/dark/system theming, the look `airy` (`data-look` on `<html>` in every layout, MatDesign rule COLOR-12). The toolkit is **copied** into
   [`src/MatTrakr/wwwroot/matui`](src/MatTrakr/wwwroot/matui) so the app works offline and as a PWA; refresh it
-  with `scripts/update-matui.ps1`. Only what is specific to MatTrakr (poster covers, cover cropper, star
-  ratings, season toggles) lives in [`wwwroot/css/app.css`](src/MatTrakr/wwwroot/css/app.css)
-- Reusable UI controls (table toolbar, pagination, form actions, tabs) that emit MatUi markup; **plain JavaScript**, no build step
+  with `scripts/update-matui.ps1`. Only what is specific to MatTrakr (covers and their status marks, the start
+  page, the head of an entry, seasons, search hits) lives in [`wwwroot/css/app.css`](src/MatTrakr/wwwroot/css/app.css)
+- `ShelfService` reads the start page, the lists and the counts with a fixed number of queries; the pages only show them
+- Reusable partials (cover, tile, list head, empty state, toolbar, pagination, form actions) that emit MatUi markup; **plain JavaScript**, no build step
 - Metadata via `IHttpClientFactory` — TMDb, Google Books, Open Library fallback
 - Uploaded covers as BLOBs in a separate table, served from `/media/cover/{id}`
 - Passwords hashed with `PasswordHasher`, DataProtection keys persisted to the volume

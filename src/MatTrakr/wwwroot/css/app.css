@@ -248,7 +248,7 @@ a.mt-tile:focus-visible .mt-tile__cover { box-shadow: var(--mat-focus-ring); }
 .mt-filter:focus-visible { box-shadow: var(--mat-focus-ring); }
 .mt-filter__count { color: var(--mat-text-muted); font-weight: 550; font-variant-numeric: tabular-nums; }
 .mt-filter.is-active { background: var(--mat-accent); color: var(--mat-on-accent); }
-.mt-filter.is-active .mt-filter__count { color: inherit; opacity: .85; }
+.mt-filter.is-active .mt-filter__count { color: inherit; }
 .mt-listbar .mt-toolbar { flex: 1 1 320px; max-width: 460px; margin-left: auto; }
 @media (max-width: 900px) { .mt-listbar .mt-toolbar { flex-basis: 100%; max-width: none; } }
 @media (pointer: coarse), (max-width: 600px) { .mt-filter { min-height: 44px; } }
