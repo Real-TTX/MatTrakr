@@ -2,17 +2,15 @@
 @model ErrorModel
 @{
     ViewData["Title"] = "Fehler";
+    Layout = "_AuthLayout"; // without the menu: it reads the database, which may be what is failing
 }
 
-<div class="mat-alert mat-alert--danger" role="alert">
-    @Ui.Icon("alert")
-    <div>
-        <strong>Es ist ein Fehler aufgetreten.</strong>
-        @if (Model.ShowRequestId)
-        {
-            <div class="mat-mt-1">Request-ID: <code>@Model.RequestId</code></div>
-        }
-    </div>
+<div class="mt-auth-head">
+    <h1>Das hat nicht geklappt</h1>
+    <p>Versuch es noch einmal. Bleibt es dabei, sag deinem Administrator Bescheid.</p>
+    @if (Model.ShowRequestId)
+    {
+        <p class="mat-small">Kennung: <code>@Model.RequestId</code></p>
+    }
 </div>
-
-<a href="/" class="mat-btn mat-btn--secondary mat-mt-4">@Ui.Icon("home")<span>Zur Startseite</span></a>
+<a href="/" class="mat-btn mat-btn--primary mat-btn--block">@Ui.Icon("home")<span>Zur Startseite</span></a>

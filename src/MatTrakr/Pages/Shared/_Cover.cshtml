@@ -1,0 +1,13 @@
+@model CoverModel
+@*
+    A cover (2:3). The drawn cover (a tint that belongs to the title, with the title on it) always lies below the picture:
+    it is what is seen while the picture loads, when there is none and when it does not load (site.js takes a broken one away).
+    The title stands beside or below every cover, so the picture itself is decoration (alt="").
+*@
+<span class="mt-cover mt-tint--@Ui.Tint(Model.Title) @Model.CssClass">
+    <span class="mt-cover__drawn" aria-hidden="true">@Ui.Icon(Ui.TypeIcon(Model.Type))<span>@Model.Title</span></span>
+    @if (!string.IsNullOrWhiteSpace(Model.Url))
+    {
+        <img src="@Model.Url" alt="" class="mt-cover__img" loading="@(Model.Lazy ? "lazy" : null)" decoding="async" referrerpolicy="no-referrer" data-cover />
+    }
+</span>

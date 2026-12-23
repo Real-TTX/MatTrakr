@@ -9,6 +9,10 @@ public static class StatusDisplay
     public static string DoneWord(MediaType type) => type == MediaType.Books ? "Gelesen" : "Gesehen";
     public static string OpenWord(MediaType type) => type == MediaType.Books ? "Ungelesen" : "Ungesehen";
 
+    /// <summary>"3 von 12 gesehen" / "3 von 12 gelesen".</summary>
+    public static string Progress(MediaType type, int done, int total) =>
+        $"{done} von {total} {DoneWord(type).ToLowerInvariant()}";
+
     /// <summary>Status key ("open"/"done"/"partial"/"abandoned"), MatUi icon name and label for an item's status.</summary>
     public static (string Key, string Icon, string Text) Badge(ListItem item, MediaType type) => item.Status switch
     {

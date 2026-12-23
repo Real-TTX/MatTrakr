@@ -1,5 +1,6 @@
 using System.Linq;
 using Microsoft.AspNetCore.Html;
+using MatTrakr.Data;
 
 namespace MatTrakr;
 
@@ -30,7 +31,6 @@ public static class Ui
         ["collection-play"] = "tv",
         ["exclamation-triangle"] = "alert",
         ["exclamation-triangle-fill"] = "alert",
-        ["film"] = "play",
         ["funnel"] = "filter",
         ["gear"] = "settings",
         ["hdd-stack"] = "database",
@@ -101,9 +101,64 @@ public static class Ui
     /// <summary>The icon sprite, read once and placed inline at the top of the body so every <see cref="Icon"/> can reference it.</summary>
     public static IHtmlContent Sprite(string webRootPath)
     {
-        _sprite ??= File.ReadAllText(Path.Combine(webRootPath, "matui", "matui-icons.svg"));
+        _sprite ??= File.ReadAllText(Path.Combine(webRootPath, "matui", "matui-icons.svg")) + FilmSymbol;
         return new HtmlString(_sprite);
     }
+
+    /// <summary>The one icon the toolkit has not got: a strip of film (list type Movies), drawn like the others (24 px, outline).</summary>
+    private const string FilmSymbol =
+        "<svg class=\"mat-sprite\" width=\"0\" height=\"0\" aria-hidden=\"true\" focusable=\"false\"><symbol id=\"mat-i-film\" viewBox=\"0 0 24 24\">" +
+        "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2.5\"/><path d=\"M8 4v16M16 4v16M3 9.3h5M3 14.7h5M16 9.3h5M16 14.7h5\"/>" +
+        "</symbol></svg>";
+
+    /// <summary>The icon of a list type.</summary>
+    public static string TypeIcon(MediaType type) => type switch
+    {
+        MediaType.Movies => "film",
+        MediaType.Series => "tv",
+        MediaType.Books => "book",
+        _ => "layers",
+    };
+
+    /// <summary>A list type in words: "Filme", "Serien", "Bücher".</summary>
+    public static string TypeName(MediaType type) => type switch
+    {
+        MediaType.Movies => "Filme",
+        MediaType.Series => "Serien",
+        MediaType.Books => "Bücher",
+        _ => "Liste",
+    };
+
+    /// <summary>One entry of a type in words: "Film", "Serie", "Buch".</summary>
+    public static string TypeOne(MediaType type) => type switch
+    {
+        MediaType.Movies => "Film",
+        MediaType.Series => "Serie",
+        MediaType.Books => "Buch",
+        _ => "Eintrag",
+    };
+
+    /// <summary>A role in words.</summary>
+    public static string RoleName(UserRole role) => role switch
+    {
+        UserRole.Admin => "Administrator",
+        UserRole.Verwalter => "Verwalter",
+        _ => "Benutzer",
+    };
+
+    /// <summary>How many tints app.css has for the drawn covers (.mt-tint--0 …).</summary>
+    public const int TintCount = 10;
+
+    /// <summary>The tint of a drawn cover: always the same one for the same title.</summary>
+    public static int Tint(string? title)
+    {
+        var hash = 2166136261u; // FNV-1a: string.GetHashCode differs from one start of the app to the next
+        foreach (var c in title ?? string.Empty) hash = unchecked((hash ^ c) * 16777619u);
+        return (int)(hash % TintCount);
+    }
+
+    /// <summary>A count for a badge: at most "99+".</summary>
+    public static string Badge(int count) => count > 99 ? "99+" : count.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Up to two initials for an avatar.</summary>
     public static string Initials(string? name)

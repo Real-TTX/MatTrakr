@@ -1,116 +1,104 @@
 @page
-@using MatTrakr.Data
-@using MatTrakr.ViewComponents
 @model MatTrakr.Pages.Admin.Users.IndexModel
 @{
     ViewData["Title"] = "Benutzer";
+    ViewData["Crumbs"] = new List<Crumb> { new("Administration"), new("Benutzer") };
+}
+@section TopActions {
+    <a href="/Admin/Users/Edit" class="mat-btn mat-btn--primary mt-topadd">@Ui.Icon("plus")<span>Neuer Benutzer</span></a>
 }
 
-<partial name="_TableToolbar" model="@(new TableToolbarModel
-{
-    Id = "usersToolbar",
-    SearchValue = Model.Q,
-    SearchPlaceholder = "Benutzername oder Anzeigename …",
-    Filters =
+<div class="mat-list">
+    <partial name="_TableToolbar" model="@(new TableToolbarModel
     {
-        new ToolbarFilter
+        Id = "usersToolbar",
+        SearchValue = Model.Q,
+        SearchPlaceholder = "Name suchen …",
+        Filters =
         {
-            Name = "role", Label = "Rolle", Selected = Model.RoleFilter,
-            Options =
+            new ToolbarFilter
             {
-                ("", "Alle"),
-                (nameof(UserRole.Admin), "Admin"),
-                (nameof(UserRole.Verwalter), "Verwalter"),
-                (nameof(UserRole.User), "User"),
+                Name = "role", Label = "Rolle", Selected = Model.RoleFilter,
+                Options =
+                {
+                    ("", "Alle"),
+                    (nameof(UserRole.Admin), "Administrator"),
+                    (nameof(UserRole.Verwalter), "Verwalter"),
+                    (nameof(UserRole.User), "Benutzer"),
+                },
+            },
+            new ToolbarFilter
+            {
+                Name = "active", Label = "Status", Selected = Model.ActiveFilter,
+                Options = { ("", "Alle"), ("1", "Aktiv"), ("0", "Inaktiv") },
             },
         },
-        new ToolbarFilter
+        SortOptions =
         {
-            Name = "active", Label = "Status", Selected = Model.ActiveFilter,
-            Options = { ("", "Alle"), ("1", "Aktiv"), ("0", "Inaktiv") },
+            new ToolbarSortOption { Value = "username", Text = "Benutzername A–Z" },
+            new ToolbarSortOption { Value = "username_desc", Text = "Benutzername Z–A" },
+            new ToolbarSortOption { Value = "role", Text = "Rolle" },
+            new ToolbarSortOption { Value = "created", Text = "Neueste zuerst" },
         },
-    },
-    SortOptions =
-    {
-        new ToolbarSortOption { Value = "username", Text = "Benutzername ↑" },
-        new ToolbarSortOption { Value = "username_desc", Text = "Benutzername ↓" },
-        new ToolbarSortOption { Value = "role", Text = "Rolle" },
-        new ToolbarSortOption { Value = "created", Text = "Neueste zuerst" },
-    },
-    SortValue = Model.Sort,
-})" />
+        SortValue = Model.Sort,
+    })" />
 
-@if (Model.Users.Count == 0)
-{
-    <div class="mat-empty">
-        <div class="mat-empty__icon">@Ui.Icon("users")</div>
-        <p class="mat-empty__title">Keine Benutzer gefunden.</p>
-    </div>
-}
-else
-{
-    <div class="mat-table-wrap">
-        <table class="mat-table">
-            <thead>
-                <tr>
-                    <th>Benutzername</th>
-                    <th>Anzeigename</th>
-                    <th>Rolle</th>
-                    <th>Status</th>
-                    <th><span class="mat-sr-only">Aktion</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var user in Model.Users)
-                {
-                    <tr data-row-href="/Admin/Users/Edit/@user.Id">
-                        <td data-label="Benutzername"><div class="mat-table__name"><a href="/Admin/Users/Edit/@user.Id">@user.Username</a></div></td>
-                        <td data-label="Anzeigename">@user.DisplayName</td>
-                        <td data-label="Rolle">
-                            <span class="mat-pill @(user.Role switch
-                                                    {
-                                                        UserRole.Admin => "mat-pill--error",
-                                                        UserRole.Verwalter => "mat-pill--warn",
-                                                        _ => "mat-pill--plain",
-                                                    })">@user.Role</span>
-                        </td>
-                        <td data-label="Status">
-                            @if (user.IsActive)
-                            {
-                                <span class="mat-pill mat-pill--ok">Aktiv</span>
-                            }
-                            else
-                            {
-                                <span class="mat-pill mat-pill--plain">Inaktiv</span>
-                            }
-                        </td>
-                        <td class="mat-table__cell-actions">
-                            <div class="mat-table__actions">
-                                <a href="/Admin/Users/Edit/@user.Id" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" title="Bearbeiten" aria-label="Bearbeiten">@Ui.Icon("edit")</a>
-                            </div>
-                        </td>
+    @if (Model.Users.Count == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyModel("users", "Niemand gefunden", "Versuch es mit einem anderen Namen oder Filter.", [new EmptyAction("Filter zurücksetzen", "/Admin/Users", "x", Primary: false)]))" />
+    }
+    else
+    {
+        <div class="mat-table-wrap">
+            <table class="mat-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Rolle</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="mat-sr-only">Aktion</span></th>
                     </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
+                </thead>
+                <tbody>
+                    @foreach (var user in Model.Users)
+                    {
+                        <tr data-row-href="/Admin/Users/Edit/@user.Id">
+                            <td data-label="Name">
+                                <div class="mat-table__name">
+                                    <span class="mat-avatar" aria-hidden="true">@Ui.Initials(user.DisplayName)</span>
+                                    <span><a href="/Admin/Users/Edit/@user.Id">@user.DisplayName</a><small>@user.Username</small></span>
+                                </div>
+                            </td>
+                            <td data-label="Rolle"><span class="mat-pill @(user.Role == UserRole.Admin ? "mat-pill--accent" : "mat-pill--plain")">@Ui.RoleName(user.Role)</span></td>
+                            <td data-label="Status"><span class="mat-pill @(user.IsActive ? "mat-pill--ok" : "mat-pill--plain")">@(user.IsActive ? "Aktiv" : "Inaktiv")</span></td>
+                            <td class="mat-table__cell-actions">
+                                <div class="mat-table__actions">
+                                    <a href="/Admin/Users/Edit/@user.Id" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" title="Bearbeiten" aria-label="@user.DisplayName bearbeiten">@Ui.Icon("edit")</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 
-<partial name="_Pagination" model="@(new PaginationModel
-{
-    Id = "usersPagination",
-    Page = Model.PageNumber,
-    PageSize = Model.PageSizeValue,
-    TotalCount = Model.TotalCount,
-    Query = new Dictionary<string, string?>
+    <partial name="_Pagination" model="@(new PaginationModel
     {
-        ["q"] = Model.Q,
-        ["role"] = Model.RoleFilter,
-        ["active"] = Model.ActiveFilter,
-        ["sort"] = Model.Sort,
-    },
-})" />
+        Id = "usersPagination",
+        Page = Model.PageNumber,
+        PageSize = Model.PageSizeValue,
+        TotalCount = Model.TotalCount,
+        Query = new Dictionary<string, string?>
+        {
+            ["q"] = Model.Q,
+            ["role"] = Model.RoleFilter,
+            ["active"] = Model.ActiveFilter,
+            ["sort"] = Model.Sort,
+        },
+    })" />
 
-<div class="mat-actions">
-    <a href="/Admin/Users/Edit" class="mat-btn mat-btn--primary">@Ui.Icon("plus")<span>Neuer Benutzer</span></a>
+    <div class="mat-actions">
+        <a href="/Admin/Users/Edit" class="mat-btn mat-btn--primary">@Ui.Icon("plus")<span>Neuer Benutzer</span></a>
+    </div>
 </div>

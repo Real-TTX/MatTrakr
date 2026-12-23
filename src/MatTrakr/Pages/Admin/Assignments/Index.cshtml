@@ -1,75 +1,91 @@
 @page
-@using MatTrakr.ViewComponents
 @model MatTrakr.Pages.Admin.Assignments.IndexModel
 @{
-    ViewData["Title"] = "Listen-Zuweisungen";
-    ViewData["Description"] = "Weise Verwaltern fremde Listen zu, damit sie diese bearbeiten können.";
+    ViewData["Title"] = "Zuweisungen";
+    ViewData["Description"] = "Verwalter pflegen damit die Listen anderer.";
+    ViewData["Crumbs"] = new List<Crumb> { new("Administration"), new("Zuweisungen") };
+}
+@section TopActions {
+    <a href="/Admin/Assignments/Edit" class="mat-btn mat-btn--primary mt-topadd">@Ui.Icon("plus")<span>Neue Zuweisung</span></a>
 }
 
-<partial name="_TableToolbar" model="@(new TableToolbarModel
-{
-    Id = "assignToolbar",
-    SearchValue = Model.Q,
-    SearchPlaceholder = "Liste, Verwalter oder Eigentümer …",
-    SortOptions =
+<div class="mat-list">
+    @if (Model.TotalCount > 0 || !string.IsNullOrEmpty(Model.Q))
     {
-        new ToolbarSortOption { Value = "list", Text = "Liste" },
-        new ToolbarSortOption { Value = "verwalter", Text = "Verwalter" },
-        new ToolbarSortOption { Value = "owner", Text = "Eigentümer" },
-        new ToolbarSortOption { Value = "created", Text = "Neueste zuerst" },
-    },
-    SortValue = Model.Sort,
-})" />
+        <partial name="_TableToolbar" model="@(new TableToolbarModel
+        {
+            Id = "assignToolbar",
+            SearchValue = Model.Q,
+            SearchPlaceholder = "Liste oder Person suchen …",
+            SortOptions =
+            {
+                new ToolbarSortOption { Value = "list", Text = "Liste" },
+                new ToolbarSortOption { Value = "verwalter", Text = "Verwalter" },
+                new ToolbarSortOption { Value = "owner", Text = "Eigentümer" },
+                new ToolbarSortOption { Value = "created", Text = "Neueste zuerst" },
+            },
+            SortValue = Model.Sort,
+        })" />
+    }
 
-@if (Model.Assignments.Count == 0)
-{
-    <div class="mat-empty">
-        <div class="mat-empty__icon">@Ui.Icon("users")</div>
-        <p class="mat-empty__title">Keine Zuweisungen vorhanden.</p>
-    </div>
-}
-else
-{
-    <div class="mat-table-wrap">
-        <table class="mat-table">
-            <thead>
-                <tr>
-                    <th>Liste</th>
-                    <th>Eigentümer</th>
-                    <th>Verwalter</th>
-                    <th><span class="mat-sr-only">Aktion</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var a in Model.Assignments)
-                {
-                    <tr data-row-href="/Admin/Assignments/Edit/@a.Id">
-                        <td data-label="Liste">
-                            <div class="mat-table__name"><span><a href="/Admin/Assignments/Edit/@a.Id">@a.List?.Name</a> <span class="mat-tag">@a.List?.Type</span></span></div>
-                        </td>
-                        <td data-label="Eigentümer">@a.List?.Owner?.DisplayName</td>
-                        <td data-label="Verwalter">@a.AssignedUser?.DisplayName</td>
-                        <td class="mat-table__cell-actions">
-                            <div class="mat-table__actions">
-                                <a href="/Admin/Assignments/Edit/@a.Id" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" title="Bearbeiten" aria-label="Bearbeiten">@Ui.Icon("edit")</a>
-                            </div>
-                        </td>
+    @if (Model.Assignments.Count == 0)
+    {
+        if (string.IsNullOrEmpty(Model.Q))
+        {
+            <partial name="_Empty" model="@(new EmptyModel("list-checks", "Noch keine Zuweisungen", "Gib einem Verwalter eine Liste, die er für jemand anderen pflegt.", [new EmptyAction("Neue Zuweisung", "/Admin/Assignments/Edit")], First: true))" />
+        }
+        else
+        {
+            <partial name="_Empty" model="@(new EmptyModel("search", "Nichts gefunden", "Versuch es mit einem anderen Namen.", [new EmptyAction("Suche zurücksetzen", "/Admin/Assignments", "x", Primary: false)]))" />
+        }
+    }
+    else
+    {
+        <div class="mat-table-wrap">
+            <table class="mat-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Liste</th>
+                        <th scope="col">Gehört</th>
+                        <th scope="col">Verwalter</th>
+                        <th scope="col"><span class="mat-sr-only">Aktion</span></th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.Assignments)
+                    {
+                        var type = a.List?.Type ?? MediaType.Movies;
+                        <tr data-row-href="/Admin/Assignments/Edit/@a.Id">
+                            <td data-label="Liste">
+                                <div class="mat-table__name">
+                                    <span class="mt-typetile" aria-hidden="true">@Ui.Icon(Ui.TypeIcon(type))</span>
+                                    <span><a href="/Admin/Assignments/Edit/@a.Id">@a.List?.Name</a><small>@Ui.TypeName(type)</small></span>
+                                </div>
+                            </td>
+                            <td data-label="Gehört">@a.List?.Owner?.DisplayName</td>
+                            <td data-label="Verwalter">@a.AssignedUser?.DisplayName</td>
+                            <td class="mat-table__cell-actions">
+                                <div class="mat-table__actions">
+                                    <a href="/Admin/Assignments/Edit/@a.Id" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" title="Bearbeiten" aria-label="Zuweisung bearbeiten: @a.List?.Name">@Ui.Icon("edit")</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <partial name="_Pagination" model="@(new PaginationModel
+    {
+        Id = "assignPagination",
+        Page = Model.PageNumber,
+        PageSize = Model.PageSizeValue,
+        TotalCount = Model.TotalCount,
+        Query = new Dictionary<string, string?> { ["q"] = Model.Q, ["sort"] = Model.Sort },
+    })" />
+
+    <div class="mat-actions">
+        <a href="/Admin/Assignments/Edit" class="mat-btn mat-btn--primary">@Ui.Icon("plus")<span>Neue Zuweisung</span></a>
     </div>
-}
-
-<partial name="_Pagination" model="@(new PaginationModel
-{
-    Id = "assignPagination",
-    Page = Model.PageNumber,
-    PageSize = Model.PageSizeValue,
-    TotalCount = Model.TotalCount,
-    Query = new Dictionary<string, string?> { ["q"] = Model.Q, ["sort"] = Model.Sort },
-})" />
-
-<div class="mat-actions">
-    <a href="/Admin/Assignments/Edit" class="mat-btn mat-btn--primary">@Ui.Icon("plus")<span>Neue Zuweisung</span></a>
 </div>

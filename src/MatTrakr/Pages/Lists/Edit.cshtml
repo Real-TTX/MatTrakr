@@ -1,10 +1,12 @@
 @page "/Lists/Edit/{id:long?}"
-@using MatTrakr.Data
-@using MatTrakr.ViewComponents
 @model MatTrakr.Pages.Lists.EditModel
 @{
     ViewData["Title"] = Model.IsNew ? "Neue Liste" : "Liste bearbeiten";
     ViewData["Width"] = "narrow";
+    ViewData["Crumbs"] = Model.IsNew
+        ? new List<Crumb> { new("Listen verwalten", "/Lists/Manage"), new("Neue Liste") }
+        : new List<Crumb> { new(Model.ListName, $"/Lists/{Model.Id}"), new("Bearbeiten") };
+    MediaType[] types = [MediaType.Movies, MediaType.Series, MediaType.Books];
 }
 
 @if (!string.IsNullOrEmpty(Model.Error))
@@ -19,33 +21,39 @@
 
             <div class="mat-field">
                 <label asp-for="Name" class="mat-label">Name <span class="mat-req">*</span></label>
-                <input asp-for="Name" class="mat-input" autofocus />
+                <input asp-for="Name" class="mat-input" maxlength="150" placeholder="@(Model.IsNew ? "Filmabend mit Freunden" : null)" autofocus required />
                 <span asp-validation-for="Name" class="mat-error"></span>
             </div>
 
-            <div class="mat-field">
-                <label asp-for="Type" class="mat-label">Typ</label>
-                @if (Model.IsNew)
-                {
-                    <select asp-for="Type" class="mat-select">
-                        <option value="@MediaType.Movies">Movies</option>
-                        <option value="@MediaType.Series">Series</option>
-                        <option value="@MediaType.Books">Books</option>
-                    </select>
-                }
-                else
-                {
-                    <input class="mat-input" value="@Model.Type" disabled />
-                    <input type="hidden" asp-for="Type" />
-                    <span class="mat-hint">Der Typ kann nachträglich nicht geändert werden.</span>
-                }
-            </div>
+            @if (Model.IsNew)
+            {
+                <fieldset class="mat-field mat-fieldset mt-plain">
+                    <legend class="mat-legend">Was kommt hinein?</legend>
+                    <div class="mt-typechoices">
+                        @foreach (var type in types)
+                        {
+                            <label class="mt-typechoice">
+                                <input type="radio" name="Type" value="@type" class="mt-toggle-input" checked="@(Model.Type == type)" />
+                                <span class="mt-typetile" aria-hidden="true">@Ui.Icon(Ui.TypeIcon(type))</span>
+                                <span>@Ui.TypeName(type)</span>
+                            </label>
+                        }
+                    </div>
+                    <span class="mat-hint">Das lässt sich später nicht mehr ändern.</span>
+                </fieldset>
+            }
+            else
+            {
+                <input type="hidden" asp-for="Type" />
+                <p class="mt-inline">@Ui.Icon(Ui.TypeIcon(Model.Type))<span>Eine Liste für @Ui.TypeName(Model.Type)</span></p>
+            }
 
             <partial name="_FormActionsBar" model="@(new FormActionsModel
             {
+                SaveText = Model.IsNew ? "Liste anlegen" : "Speichern",
                 BackUrl = Model.IsNew ? "/" : $"/Lists/{Model.Id}",
                 DeleteHandler = Model.IsNew ? null : "Delete",
-                DeleteConfirm = "Liste inklusive aller Einträge wirklich löschen?",
+                DeleteConfirm = "Liste mit allen Einträgen löschen?",
             })" />
         </form>
 

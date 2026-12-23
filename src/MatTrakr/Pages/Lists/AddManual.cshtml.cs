@@ -142,6 +142,7 @@ public class AddManualModel : PageModel
             await _db.SaveChangesAsync();
         }
 
+        TempData["Flash"] = $"„{item.Title}“ hinzugefügt.";
         return Redirect($"/Lists/{id}");
     }
 

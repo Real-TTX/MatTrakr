@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Backup & Restore";
     ViewData["Width"] = "narrow";
+    ViewData["Crumbs"] = new List<Crumb> { new("Administration"), new("Backup & Restore") };
 }
 
 @if (!string.IsNullOrEmpty(Model.Error))
@@ -10,49 +11,37 @@
     <div class="mat-alert mat-alert--danger" role="alert">@Ui.Icon("alert")<span>@Model.Error</span></div>
 }
 
-<div class="mat-card">
-    <div class="mat-card__head">@Ui.Icon("download")<span class="mat-card__title">Backup herunterladen</span></div>
+<section class="mat-card" aria-labelledby="backup-title">
+    <div class="mat-card__head">@Ui.Icon("download")<h2 class="mat-card__title" id="backup-title">Sichern</h2></div>
     <div class="mat-card__body mat-form">
-        <p class="mat-muted">
-            Lädt ein <code>.zip</code> mit der kompletten Datenbank (Listen, Einträge, hochgeladene
-            Cover, Benutzer) <strong>und der Konfiguration</strong> (<code>config/settings.json</code>).
-        </p>
-        <div class="mat-alert mat-alert--warning" role="alert">
-            @Ui.Icon("key")<span>Das Backup enthält die <strong>API-Keys</strong> (TMDb / Google Books)
-            im Klartext – entsprechend sicher aufbewahren.</span>
-        </div>
+        <p>Alle Listen, Cover, Benutzer und Einstellungen in einer Datei.</p>
+        <p class="mt-inline mat-muted">@Ui.Icon("key")<span>Die Datei enthält auch die API-Schlüssel. Bewahre sie sicher auf.</span></p>
         <div class="mat-actions">
-            <a href="/Admin/Backup?handler=Download" class="mat-btn mat-btn--primary">@Ui.Icon("download")<span>Backup herunterladen (.zip)</span></a>
+            <a href="/Admin/Backup?handler=Download" class="mat-btn mat-btn--primary">@Ui.Icon("download")<span>Backup herunterladen</span></a>
         </div>
     </div>
-</div>
+</section>
 
-<div class="mat-card">
-    <div class="mat-card__head">@Ui.Icon("upload")<span class="mat-card__title">Wiederherstellen</span></div>
+<section class="mat-card" aria-labelledby="restore-title">
+    <div class="mat-card__head">@Ui.Icon("restore")<h2 class="mat-card__title" id="restore-title">Wiederherstellen</h2></div>
     <div class="mat-card__body">
         <form method="post" asp-page-handler="Restore" enctype="multipart/form-data" class="mat-form">
-            <div class="mat-alert mat-alert--warning" role="alert">
-                @Ui.Icon("alert")<span>Achtung: Die aktuelle Datenbank wird <strong>vollständig ersetzt</strong>. Eine
-                automatische Sicherheitskopie der bisherigen Daten wird angelegt. Danach musst du
-                dich neu anmelden.</span>
+            <div class="mat-alert mat-alert--warning">
+                @Ui.Icon("alert")<span>Das Backup ersetzt alles, was jetzt da ist. Danach meldest du dich neu an.</span>
             </div>
-
-            <div class="mat-field">
-                <label for="backupFile" class="mat-label">Backup-Datei (.zip oder .db)</label>
-                <input type="file" name="file" id="backupFile" class="mat-input"
-                       accept=".zip,application/zip,.db,application/x-sqlite3" required />
-                <span class="mat-hint">
-                    Ein <code>.zip</code> stellt Datenbank <strong>und</strong> Konfiguration wieder her;
-                    ältere <code>.db</code>-Backups werden weiterhin unterstützt (nur Datenbank).
-                </span>
-            </div>
-
+            <label class="mat-dropzone">
+                @Ui.Icon("upload")
+                <span>Backup-Datei wählen oder hierher ziehen</span>
+                <span class="mat-hint">.zip, ältere Backups auch .db</span>
+                <span class="mat-dropzone__files"></span>
+                <input type="file" name="file" id="backupFile" aria-label="Backup-Datei" accept=".zip,application/zip,.db,application/x-sqlite3" required />
+            </label>
             <div class="mat-actions">
                 <button type="submit" class="mat-btn mat-btn--danger"
-                        data-confirm="Die aktuelle Datenbank wirklich durch das Backup ersetzen?" data-confirm-ok="Wiederherstellen">
-                    @Ui.Icon("upload")<span>Datenbank wiederherstellen</span>
+                        data-confirm="Alle jetzigen Daten durch das Backup ersetzen?" data-confirm-ok="Wiederherstellen">
+                    @Ui.Icon("restore")<span>Wiederherstellen</span>
                 </button>
             </div>
         </form>
     </div>
-</div>
+</section>

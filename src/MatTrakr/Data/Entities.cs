@@ -47,7 +47,7 @@ public enum SharePermission
     Edit = 1,
 }
 
-/// <summary>Where the status tag sits on a grid card (personal preference).</summary>
+/// <summary>Where the status mark sits on a cover (personal preference): the top corner or the bottom edge.</summary>
 public enum CardStatusPosition
 {
     Above = 0,
@@ -82,7 +82,7 @@ public class User : AuditableEntity
     public bool IsActive { get; set; } = true;
     public bool MustChangePassword { get; set; }
 
-    /// <summary>Personal preference: status tag above (small) or below (large) the cover.</summary>
+    /// <summary>Personal preference: the status mark at the top (small) or at the bottom edge (with its word) of the cover.</summary>
     public CardStatusPosition CardStatusPosition { get; set; } = CardStatusPosition.Above;
 
     /// <summary>
@@ -161,6 +161,20 @@ public class ListItem : AuditableEntity
     /// <summary>True when this item tracks progress per season (a series with known season count).</summary>
     [NotMapped]
     public bool UsesSeasons => TotalSeasons is > 0;
+
+    /// <summary>The first season that has not been watched yet; null without seasons or when all are watched.</summary>
+    [NotMapped]
+    public int? NextSeason
+    {
+        get
+        {
+            if (TotalSeasons is not > 0) return null;
+            var watched = WatchedSeasonNumbers;
+            for (var n = 1; n <= TotalSeasons; n++)
+                if (!watched.Contains(n)) return n;
+            return null;
+        }
+    }
 
     /// <summary>The watched season numbers (falls back to the first N seasons for legacy count-only data).</summary>
     [NotMapped]

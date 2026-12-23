@@ -23,7 +23,6 @@ public class AddModel : PageModel
 
     public TrackList List { get; set; } = null!;
     public bool SearchAvailable { get; set; }
-    public string? Warning { get; set; }
     public string? InitialQuery { get; set; }
 
     public async Task<IActionResult> OnGetAsync(long id, string? q = null)
@@ -34,10 +33,6 @@ public class AddModel : PageModel
         InitialQuery = q;
 
         SearchAvailable = List.Type == MediaType.Books || _search.TmdbConfigured;
-        if (!SearchAvailable)
-            Warning = "Für die Movie/Series-Suche muss ein TMDb API-Key hinterlegt werden. " +
-                      "Ein Admin kann ihn unter Administration → Einstellungen eintragen.";
-
         return Page();
     }
 

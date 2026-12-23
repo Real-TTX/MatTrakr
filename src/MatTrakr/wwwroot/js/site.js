@@ -1,116 +1,90 @@
-// MatTrakr site scripts. The shell, dialogs, theme and menus are the MatUi
-// toolkit's (matui.js); this file holds only MatTrakr's own widgets.
+// MatTrakr's own widgets. The shell, dialogs, theme, menus and the stars that are chosen are the toolkit's (matui.js).
 
-// Season picker: quick-set the season toggle buttons — Alle / Teilweise / Keine.
-// "Teilweise" checks the first half (a quick "partway through" preset). The
-// quick buttons also stay highlighted to reflect the current selection. When the
-// picker is linked to the status shortcuts (data-status-sync) the two stay in
-// sync: seasons drive Ungesehen/Teilweise/Gesehen, and the status buttons drive
-// the seasons back (Abgebrochen leaves the seasons untouched).
-function mtSeasonBoxes(picker) {
-    return Array.prototype.slice.call(
-        picker.querySelectorAll('.season-checks input[type="checkbox"]'));
-}
-
-function mtSyncSeasonQuick(picker) {
-    var boxes = mtSeasonBoxes(picker);
-    var total = boxes.length;
-    var checked = boxes.filter(function (cb) { return cb.checked; }).length;
-    var mode = checked === 0 ? "none" : checked === total ? "all" : "half";
-    picker.querySelectorAll("[data-season-set]").forEach(function (btn) {
-        btn.classList.toggle("active", btn.getAttribute("data-season-set") === mode);
+// ---- Covers: a picture that does not load goes away, the drawn cover below it is seen instead ----
+(function () {
+    function drop(img) { img.hidden = true; }
+    document.querySelectorAll("img[data-cover]").forEach(function (img) {
+        if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) drop(img);
     });
-}
+    document.addEventListener("error", function (e) {
+        if (e.target instanceof HTMLImageElement && e.target.hasAttribute("data-cover")) drop(e.target);
+    }, true); // "error" does not bubble
+})();
 
-function mtSetStatusRadio(form, value) {
-    var radio = form.querySelector('[data-status-toggle] input[type="radio"][value="' + value + '"]');
-    if (radio) radio.checked = true; // programmatic — does not re-fire change
-}
-
-function mtSeasonsToStatus(picker) {
-    if (!picker.hasAttribute("data-status-sync")) return;
-    var form = picker.closest("form");
-    if (!form) return;
-    var boxes = mtSeasonBoxes(picker);
-    var checked = boxes.filter(function (cb) { return cb.checked; }).length;
-    var value = checked === 0 ? "Open" : checked === boxes.length ? "Done" : "Partial";
-    mtSetStatusRadio(form, value);
-}
-
-document.addEventListener("click", function (e) {
-    var trigger = e.target.closest("[data-season-set]");
-    if (!trigger) return;
-    var picker = trigger.closest("[data-season-picker]");
-    if (!picker) return;
-    var mode = trigger.getAttribute("data-season-set");
-    var boxes = mtSeasonBoxes(picker);
-    var half = Math.ceil(boxes.length / 2);
-    boxes.forEach(function (cb, i) {
-        cb.checked = mode === "all" ? true : mode === "none" ? false : i < half;
-    });
-    mtSyncSeasonQuick(picker);
-    mtSeasonsToStatus(picker);
+// ---- Progress: the width is data, so the script sets it (no inline style in the markup) ----
+document.querySelectorAll("[data-pct]").forEach(function (bar) {
+    bar.style.setProperty("--mat-meter", (parseInt(bar.getAttribute("data-pct"), 10) || 0) + "%");
 });
 
-// Toggling an individual season re-evaluates the quick button and the status.
-document.addEventListener("change", function (e) {
-    var cb = e.target.closest('.season-checks input[type="checkbox"]');
-    if (!cb) return;
-    var picker = cb.closest("[data-season-picker]");
-    if (!picker) return;
-    mtSyncSeasonQuick(picker);
-    mtSeasonsToStatus(picker);
-});
+// ---- Long text: folded to a few lines, with a button only when something is hidden ----
+document.querySelectorAll("[data-fold]").forEach(function (fold) {
+    var text = fold.querySelector(".mt-fold__text");
+    var more = fold.querySelector("[data-fold-toggle]");
+    fold.classList.add("is-folded");
 
-// Choosing a status shortcut drives the linked season selection.
-document.addEventListener("change", function (e) {
-    var radio = e.target.closest('[data-status-toggle] input[type="radio"]');
-    if (!radio || !radio.checked) return;
-    var form = radio.closest("form");
-    if (!form) return;
-    var picker = form.querySelector("[data-season-picker][data-status-sync]");
-    if (!picker) return;
-
-    var boxes = mtSeasonBoxes(picker);
-    var half = Math.ceil(boxes.length / 2);
-    if (radio.value === "Done") boxes.forEach(function (cb) { cb.checked = true; });
-    else if (radio.value === "Open") boxes.forEach(function (cb) { cb.checked = false; });
-    else if (radio.value === "Partial") boxes.forEach(function (cb, i) { cb.checked = i < half; });
-    // Abandoned: leave the seasons as they are
-    mtSyncSeasonQuick(picker);
-});
-
-// Reflect the initial selection on load.
-document.querySelectorAll("[data-season-picker]").forEach(mtSyncSeasonQuick);
-
-// Star rating widget: click to set 1–5, hover to preview, "x" to clear.
-// The icon is always the sprite star; .is-on fills it (gold) via CSS.
-function mtRenderStars(widget, value) {
-    widget.querySelectorAll(".star-btn").forEach(function (btn) {
-        var on = parseInt(btn.getAttribute("data-star"), 10) <= value;
-        btn.classList.toggle("is-on", on);
+    function check() {
+        if (fold.classList.contains("is-folded")) more.hidden = text.scrollHeight <= text.clientHeight + 2;
+    }
+    more.addEventListener("click", function () {
+        var open = !fold.classList.toggle("is-folded");
+        more.setAttribute("aria-expanded", open ? "true" : "false");
+        more.textContent = open ? "Weniger" : "Mehr lesen";
     });
-}
+    window.addEventListener("resize", check);
+    check();
+});
 
-document.querySelectorAll("[data-star-rating]").forEach(function (widget) {
-    var input = widget.querySelector('input[type="hidden"]');
-    var current = function () { return parseInt(input.value, 10) || 0; };
+// ---- Seasons and status of a series keep in step ----
+// The seasons drive Ungesehen / Teilweise / Gesehen, and the status drives the seasons back.
+// "Abgebrochen" leaves the seasons as they are.
+(function () {
+    function boxes(picker) {
+        return Array.prototype.slice.call(picker.querySelectorAll('input[name="Seasons"]'));
+    }
+    function count(picker) {
+        return boxes(picker).filter(function (cb) { return cb.checked; }).length;
+    }
+    function showCount(picker) {
+        var out = picker.querySelector("[data-season-count]");
+        if (out) out.textContent = count(picker) + " von " + boxes(picker).length;
+    }
+    function toStatus(picker) {
+        var form = picker.closest("form");
+        if (!form || !picker.hasAttribute("data-status-sync")) return;
+        var on = count(picker);
+        var value = on === 0 ? "Open" : on === boxes(picker).length ? "Done" : "Partial";
+        var radio = form.querySelector('[data-status-toggle] input[value="' + value + '"]');
+        if (radio) radio.checked = true; // set by script: no change event
+    }
 
-    widget.querySelectorAll("[data-star]").forEach(function (btn) {
-        var val = parseInt(btn.getAttribute("data-star"), 10) || 0;
-        btn.addEventListener("click", function () {
-            input.value = val;
-            mtRenderStars(widget, val);
-        });
-        if (btn.classList.contains("star-btn")) {
-            btn.addEventListener("mouseenter", function () { mtRenderStars(widget, val); });
+    document.addEventListener("click", function (e) {
+        var button = e.target.closest("[data-season-set]");
+        if (!button) return;
+        var picker = button.closest("[data-season-picker]");
+        boxes(picker).forEach(function (cb) { cb.checked = button.getAttribute("data-season-set") === "all"; });
+        showCount(picker);
+        toStatus(picker);
+    });
+
+    document.addEventListener("change", function (e) {
+        var picker = e.target.closest("[data-season-picker]");
+        if (picker) {
+            showCount(picker);
+            toStatus(picker);
+            return;
         }
+
+        var radio = e.target.closest('[data-status-toggle] input[type="radio"]');
+        picker = radio && radio.form.querySelector("[data-season-picker][data-status-sync]");
+        if (!picker) return;
+        var all = boxes(picker);
+        var on = count(picker);
+        if (radio.value === "Done") all.forEach(function (cb) { cb.checked = true; });
+        else if (radio.value === "Open") all.forEach(function (cb) { cb.checked = false; });
+        else if (radio.value === "Partial" && (on === 0 || on === all.length)) {
+            // Nothing says which seasons yet: the first half is a start.
+            all.forEach(function (cb, i) { cb.checked = i < Math.ceil(all.length / 2); });
+        }
+        showCount(picker);
     });
-
-    widget.addEventListener("mouseleave", function () { mtRenderStars(widget, current()); });
-});
-
-// Progress bars: the width is data, so the script sets it (no inline style in markup).
-document.querySelectorAll(".mt-progress__bar[data-pct]").forEach(function (bar) {
-    bar.style.width = (parseInt(bar.getAttribute("data-pct"), 10) || 0) + "%";
-});
+})();

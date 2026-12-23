@@ -1,17 +1,11 @@
 @page "/Lists/Manage"
-@using MatTrakr.Data
-@using MatTrakr.ViewComponents
 @model MatTrakr.Pages.Lists.ManageModel
 @{
     ViewData["Title"] = "Listen verwalten";
-
-    string TypeIcon(MediaType t) => t switch
-    {
-        MediaType.Movies => "film",
-        MediaType.Series => "tv",
-        MediaType.Books => "book",
-        _ => "collection",
-    };
+    ViewData["Description"] = "Der Stern heftet eine Liste ins Menü.";
+}
+@section TopActions {
+    <a href="/Lists/Edit" class="mat-btn mat-btn--primary mt-topadd">@Ui.Icon("plus")<span>Neue Liste</span></a>
 }
 
 @if (!string.IsNullOrEmpty(Model.Error))
@@ -19,125 +13,135 @@
     <div class="mat-alert mat-alert--danger" role="alert">@Ui.Icon("alert")<span>@Model.Error</span></div>
 }
 
-<partial name="_TableToolbar" model="@(new TableToolbarModel
-{
-    Id = "listsToolbar",
-    SearchValue = Model.Q,
-    SearchPlaceholder = "Liste suchen …",
-    Filters =
+<div class="mat-list">
+    <partial name="_TableToolbar" model="@(new TableToolbarModel
     {
-        new ToolbarFilter
+        Id = "listsToolbar",
+        SearchValue = Model.Q,
+        SearchPlaceholder = "Liste suchen …",
+        Filters =
         {
-            Name = "type", Label = "Typ", Selected = Model.TypeFilter,
-            Options =
+            new ToolbarFilter
             {
-                ("", "Alle"),
-                (nameof(MediaType.Movies), "Movies"),
-                (nameof(MediaType.Series), "Series"),
-                (nameof(MediaType.Books), "Books"),
+                Name = "type", Label = "Art", Selected = Model.TypeFilter,
+                Options =
+                {
+                    ("", "Alle"),
+                    (nameof(MediaType.Movies), "Filme"),
+                    (nameof(MediaType.Series), "Serien"),
+                    (nameof(MediaType.Books), "Bücher"),
+                },
             },
         },
-    },
-    SortOptions =
+        SortOptions =
+        {
+            new ToolbarSortOption { Value = "order", Text = "Wie im Menü" },
+            new ToolbarSortOption { Value = "name", Text = "Name A–Z" },
+            new ToolbarSortOption { Value = "name_desc", Text = "Name Z–A" },
+            new ToolbarSortOption { Value = "type", Text = "Art" },
+        },
+        SortValue = Model.Sort,
+    })" />
+
+    @if (Model.Rows.Count == 0)
     {
-        new ToolbarSortOption { Value = "order", Text = "Reihenfolge (Menü)" },
-        new ToolbarSortOption { Value = "name", Text = "Name ↑" },
-        new ToolbarSortOption { Value = "name_desc", Text = "Name ↓" },
-        new ToolbarSortOption { Value = "type", Text = "Typ" },
-    },
-    SortValue = Model.Sort,
-})" />
-
-@if (Model.Rows.Count > 0 && !Model.CanReorder)
-{
-    <p class="mat-muted">@Ui.Icon("info") Wähle Sortierung „Reihenfolge (Menü)" (ohne Filter/Suche), um die Reihenfolge per Pfeilen anzupassen.</p>
-}
-
-@if (Model.Rows.Count == 0)
-{
-    <div class="mat-empty">
-        <div class="mat-empty__icon">@Ui.Icon("collection")</div>
-        <p class="mat-empty__title">Keine Listen gefunden.</p>
-    </div>
-}
-else
-{
-    <div class="mat-table-wrap">
-        <table class="mat-table">
-            <thead>
-                <tr>
-                    @if (Model.CanReorder)
-                    {
-                        <th>Reihenfolge</th>
-                    }
-                    <th>Pin</th>
-                    <th>Name</th>
-                    <th class="mat-hide-sm">Typ</th>
-                    <th class="mat-num">Einträge</th>
-                    <th><span class="mat-sr-only">Aktionen</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                @for (var i = 0; i < Model.Rows.Count; i++)
-                {
-                    var row = Model.Rows[i];
+        var filtered = !string.IsNullOrEmpty(Model.Q) || !string.IsNullOrEmpty(Model.TypeFilter);
+        if (filtered)
+        {
+            <partial name="_Empty" model="@(new EmptyModel("search", "Keine Liste gefunden", "Versuch es mit einem anderen Namen.", [new EmptyAction("Filter zurücksetzen", "/Lists/Manage", "x", Primary: false)]))" />
+        }
+        else
+        {
+            <partial name="_Empty" model="@(new EmptyModel("layers", "Du hast noch keine Liste", "Leg eine an und fülle sie mit Titeln.", [new EmptyAction("Neue Liste", "/Lists/Edit")], First: true))" />
+        }
+    }
+    else
+    {
+        <div class="mat-table-wrap">
+            <table class="mat-table mt-managetable">
+                <thead>
                     <tr>
+                        <th scope="col">Liste</th>
+                        <th scope="col">Fortschritt</th>
+                        <th scope="col">Im Menü</th>
                         @if (Model.CanReorder)
                         {
-                            <td data-label="Reihenfolge" class="mat-table__cell-actions">
-                                <div class="mat-table__actions">
-                                    <form method="post" asp-page-handler="Move">
-                                        <input type="hidden" name="id" value="@row.List.Id" />
-                                        <input type="hidden" name="dir" value="up" />
-                                        <input type="hidden" name="sort" value="@Model.Sort" />
-                                        <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" title="Nach oben" aria-label="Nach oben" @(i == 0 ? "disabled" : null)>@Ui.Icon("arrow-up")</button>
-                                    </form>
-                                    <form method="post" asp-page-handler="Move">
-                                        <input type="hidden" name="id" value="@row.List.Id" />
-                                        <input type="hidden" name="dir" value="down" />
-                                        <input type="hidden" name="sort" value="@Model.Sort" />
-                                        <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" title="Nach unten" aria-label="Nach unten" @(i == Model.Rows.Count - 1 ? "disabled" : null)>@Ui.Icon("arrow-down")</button>
-                                    </form>
+                            <th scope="col">Reihenfolge</th>
+                        }
+                        <th scope="col"><span class="mat-sr-only">Aktionen</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Rows.Count; i++)
+                    {
+                        var row = Model.Rows[i];
+                        var name = row.List.Name;
+                        <tr>
+                            <td data-label="Liste">
+                                <div class="mat-table__name">
+                                    <span class="mt-typetile" aria-hidden="true">@Ui.Icon(Ui.TypeIcon(row.List.Type))</span>
+                                    <span><a href="/Lists/@row.List.Id">@name</a><small>@Ui.TypeName(row.List.Type)</small></span>
                                 </div>
                             </td>
-                        }
-                        <td data-label="Pin">
-                            <form method="post" asp-page-handler="ToggleFavorite">
-                                <input type="hidden" name="id" value="@row.List.Id" />
-                                <input type="hidden" name="q" value="@Model.Q" />
-                                <input type="hidden" name="type" value="@Model.TypeFilter" />
-                                <input type="hidden" name="sort" value="@Model.Sort" />
-                                <button type="submit" class="mt-list-pin @(row.List.IsFavorite ? "is-on" : null)"
-                                        title="@(row.List.IsFavorite ? "In Seitenleiste angepinnt – klicken zum Entfernen" : "An Seitenleiste anpinnen")"
-                                        aria-label="@(row.List.IsFavorite ? "Pin entfernen" : "Anpinnen")">@Ui.Icon("star")</button>
-                            </form>
-                        </td>
-                        <td data-label="Name">
-                            <a href="/Lists/@row.List.Id" class="mat-table__name">@Ui.Icon(TypeIcon(row.List.Type))<span>@row.List.Name</span></a>
-                        </td>
-                        <td data-label="Typ" class="mat-hide-sm">@row.List.Type</td>
-                        <td data-label="Einträge" class="mat-num">@row.Done / @row.Total</td>
-                        <td class="mat-table__cell-actions">
-                            <div class="mat-table__actions">
-                                <a href="/Lists/Edit/@row.List.Id" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" title="Bearbeiten" aria-label="Bearbeiten">@Ui.Icon("edit")</a>
-                                <form method="post" asp-page-handler="Delete">
+                            <td data-label="Fortschritt">
+                                <div class="mt-cellprogress">
+                                    <span>@(row.Counts.Total == 0 ? "Noch leer" : $"{row.Counts.Done} von {row.Counts.Total}")</span>
+                                    <span class="mat-meter mat-meter--sm" aria-hidden="true"><span class="mat-meter__fill" data-pct="@row.Counts.DonePercent"></span></span>
+                                </div>
+                            </td>
+                            <td data-label="Im Menü">
+                                <form method="post" asp-page-handler="ToggleFavorite">
                                     <input type="hidden" name="id" value="@row.List.Id" />
                                     <input type="hidden" name="q" value="@Model.Q" />
                                     <input type="hidden" name="type" value="@Model.TypeFilter" />
                                     <input type="hidden" name="sort" value="@Model.Sort" />
-                                    <button type="submit" class="mat-btn mat-btn--danger mat-btn--icon mat-btn--sm" title="Löschen" aria-label="Löschen"
-                                            data-confirm="„@row.List.Name“ inklusive aller Einträge wirklich löschen?" data-confirm-ok="Löschen">@Ui.Icon("trash")</button>
+                                    <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm mt-pin @(row.List.IsFavorite ? "is-on" : null)" aria-pressed="@(row.List.IsFavorite ? "true" : "false")"
+                                            aria-label="@name im Menü zeigen" title="@(row.List.IsFavorite ? "Aus dem Menü nehmen" : "Ins Menü heften")">@Ui.Icon("star")</button>
                                 </form>
-                            </div>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
+                            </td>
+                            @if (Model.CanReorder)
+                            {
+                                <td data-label="Reihenfolge">
+                                    <div class="mt-order">
+                                        @foreach (var (dir, icon, label, off) in new[] { ("up", "arrow-up", "nach oben", i == 0), ("down", "arrow-down", "nach unten", i == Model.Rows.Count - 1) })
+                                        {
+                                            <form method="post" asp-page-handler="Move">
+                                                <input type="hidden" name="id" value="@row.List.Id" />
+                                                <input type="hidden" name="dir" value="@dir" />
+                                                <input type="hidden" name="sort" value="@Model.Sort" />
+                                                <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" aria-label="@name @label" title="@label" disabled="@off">@Ui.Icon(icon)</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            }
+                            <td class="mat-table__cell-actions">
+                                <div class="mat-table__actions">
+                                    <a href="/Lists/@row.List.Id/Share" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" title="Teilen" aria-label="@name teilen">@Ui.Icon("users")</a>
+                                    <a href="/Lists/Edit/@row.List.Id" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" title="Bearbeiten" aria-label="@name bearbeiten">@Ui.Icon("edit")</a>
+                                    <form method="post" asp-page-handler="Delete">
+                                        <input type="hidden" name="id" value="@row.List.Id" />
+                                        <input type="hidden" name="q" value="@Model.Q" />
+                                        <input type="hidden" name="type" value="@Model.TypeFilter" />
+                                        <input type="hidden" name="sort" value="@Model.Sort" />
+                                        <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm mt-danger" title="Löschen" aria-label="@name löschen"
+                                                data-confirm="„@name“ mit allen Einträgen löschen?" data-confirm-ok="Löschen">@Ui.Icon("trash")</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (!Model.CanReorder)
+        {
+            <p class="mat-hint">Die Reihenfolge änderst du in der Sortierung „Wie im Menü“ ohne Filter.</p>
+        }
+    }
 
-<div class="mat-actions">
-    <a href="/Lists/Edit" class="mat-btn mat-btn--primary">@Ui.Icon("plus")<span>Neue Liste</span></a>
-    <a href="/" class="mat-btn mat-btn--secondary">@Ui.Icon("arrow-left")<span>Zurück</span></a>
+    <div class="mat-actions">
+        <a href="/Lists/Edit" class="mat-btn mat-btn--primary">@Ui.Icon("plus")<span>Neue Liste</span></a>
+        <a href="/" class="mat-btn mat-btn--secondary">@Ui.Icon("back")<span>Zurück</span></a>
+    </div>
 </div>

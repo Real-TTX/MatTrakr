@@ -5,16 +5,16 @@ namespace MatTrakr.Services;
 
 /// <summary>
 /// User lifecycle plus the rule that every user starts with the three empty
-/// default lists (Movies, Series, Books). Reused by admin CRUD and the seeder.
+/// default lists (Filme, Serien, Bücher). Reused by admin CRUD and the seeder.
 /// </summary>
 public class UserService
 {
     // The three default lists every user gets on creation.
     private static readonly (MediaType Type, string Name)[] DefaultLists =
     {
-        (MediaType.Movies, "Movies"),
-        (MediaType.Series, "Series"),
-        (MediaType.Books, "Books"),
+        (MediaType.Movies, "Filme"),
+        (MediaType.Series, "Serien"),
+        (MediaType.Books, "Bücher"),
     };
 
     private readonly AppDbContext _db;

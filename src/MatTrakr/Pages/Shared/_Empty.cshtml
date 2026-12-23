@@ -1,0 +1,18 @@
+@model EmptyModel
+<div class="mat-empty mat-empty--framed @(Model.First ? "mat-empty--first" : "")">
+    <div class="mat-empty__icon">@Ui.Icon(Model.Icon)</div>
+    <h2 class="mat-empty__title">@Model.Title</h2>
+    @if (!string.IsNullOrEmpty(Model.Text))
+    {
+        <p>@Model.Text</p>
+    }
+    @if (Model.Actions is { Count: > 0 } actions)
+    {
+        <div class="mt-empty__actions">
+            @foreach (var a in actions)
+            {
+                <a href="@a.Url" class="mat-btn @(a.Primary ? "mat-btn--primary" : "mat-btn--secondary")">@Ui.Icon(a.Icon)<span>@a.Text</span></a>
+            }
+        </div>
+    }
+</div>

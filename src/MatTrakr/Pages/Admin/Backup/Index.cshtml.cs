@@ -26,7 +26,7 @@ public class IndexModel : PageModel
     {
         if (file is null || file.Length == 0)
         {
-            Error = "Bitte eine Backup-Datei (.db) auswählen.";
+            Error = "Bitte eine Backup-Datei auswählen.";
             return Page();
         }
 

@@ -1,9 +1,11 @@
 @page
 @{
-    ViewData["Title"] = "Zugriff verweigert";
+    ViewData["Title"] = "Kein Zugriff";
     Layout = "_AuthLayout";
 }
 
-<h1 class="mt-auth-title">@Ui.Icon("shield") Zugriff verweigert</h1>
-<p class="mt-auth-sub">Du hast keine Berechtigung für diese Seite.</p>
+<div class="mt-auth-head">
+    <h1>Kein Zugriff</h1>
+    <p>Diese Seite gehört jemand anderem oder ist nicht mehr mit dir geteilt.</p>
+</div>
 <a href="/" class="mat-btn mat-btn--primary mat-btn--block">@Ui.Icon("home")<span>Zur Startseite</span></a>

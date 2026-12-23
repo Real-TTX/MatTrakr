@@ -1,50 +1,47 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using MatTrakr.Data;
 using MatTrakr.Services;
 
 namespace MatTrakr.Pages;
 
+/// <summary>The start page: what comes next, the key numbers and all lists.</summary>
 public class IndexModel : PageModel
 {
-    private readonly ListAccessService _access;
-    private readonly AppDbContext _db;
+    private readonly ShelfService _shelf;
     private readonly ICurrentUser _currentUser;
 
-    public IndexModel(ListAccessService access, AppDbContext db, ICurrentUser currentUser)
+    public IndexModel(ShelfService shelf, ICurrentUser currentUser)
     {
-        _access = access;
-        _db = db;
+        _shelf = shelf;
         _currentUser = currentUser;
     }
 
-    public record ListCard(TrackList List, ListAccess Access, int Total, int Done);
+    public HomeShelf Home { get; private set; } = new([], [], StatusCounts.Empty, null, 0);
 
-    public List<ListCard> Cards { get; set; } = new();
+    /// <summary>Nothing has been added anywhere yet: the page explains how to start instead of showing zeros.</summary>
+    public bool IsFirstRun => Home.Lists.All(l => l.Counts.Total == 0);
+
+    /// <summary>The first own list of each type, for the three ways to start.</summary>
+    public IEnumerable<TrackList> StartLists => Home.Lists
+        .Where(l => l.Access == ListAccess.Owner)
+        .GroupBy(l => l.List.Type)
+        .Select(g => g.First().List)
+        .OrderBy(l => l.Type);
+
+    /// <summary>"Weiterschauen", "Weiterlesen" or, when nothing has been started, "Als Nächstes".</summary>
+    public string UpNextTitle
+    {
+        get
+        {
+            if (Home.UpNext.All(i => i.Item.Status == ItemStatus.Open)) return "Als Nächstes";
+            var books = Home.UpNext.Any(i => i.Type == MediaType.Books);
+            var films = Home.UpNext.Any(i => i.Type != MediaType.Books);
+            return books && films ? "Weiterschauen & weiterlesen" : books ? "Weiterlesen" : "Weiterschauen";
+        }
+    }
 
     public async Task OnGetAsync()
     {
-        var userId = _currentUser.UserId;
-        if (userId is null) return;
-
-        var visible = await _access.GetVisibleListsAsync(userId.Value);
-        var listIds = visible.Select(v => v.List.Id).ToList();
-
-        var counts = await _db.ListItems
-            .Where(i => listIds.Contains(i.ListId))
-            .GroupBy(i => i.ListId)
-            .Select(g => new
-            {
-                ListId = g.Key,
-                Total = g.Count(),
-                Done = g.Count(i => i.Status == ItemStatus.Done),
-            })
-            .ToDictionaryAsync(x => x.ListId);
-
-        Cards = visible.Select(v =>
-        {
-            counts.TryGetValue(v.List.Id, out var c);
-            return new ListCard(v.List, v.Access, c?.Total ?? 0, c?.Done ?? 0);
-        }).ToList();
+        if (_currentUser.UserId is { } userId) Home = await _shelf.GetHomeAsync(userId);
     }
 }

@@ -1,95 +1,124 @@
-@using MatTrakr.Data
-@using MatTrakr.Services
-@model MatTrakr.ViewComponents.SidebarViewModel
-
-@functions {
-    private static string TypeIcon(MediaType type) => type switch
-    {
-        MediaType.Movies => "film",
-        MediaType.Series => "tv",
-        MediaType.Books => "book",
-        _ => "collection",
-    };
-}
+@model SidebarViewModel
 @{
-    var path = ViewContext.HttpContext.Request.Path.Value ?? "";
-    bool Active(string prefix) => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+    var path = ViewContext.HttpContext.Request.Path.Value ?? "/";
+    bool Is(string address) => path.Equals(address, StringComparison.OrdinalIgnoreCase);
+    bool Under(string address) => Is(address) || path.StartsWith(address + "/", StringComparison.OrdinalIgnoreCase);
+    string Cls(bool on) => "mat-nav__item" + (on ? " is-active" : "");
+    string? Cur(bool on) => on ? "page" : null;
+
+    // The menu follows the page: /Admin shows the administration, everything else the lists.
+    var admin = Model.IsAdmin && Under("/Admin");
     var version = Environment.GetEnvironmentVariable("MATTRAKR_VERSION") ?? "local";
 }
 
 <aside class="mat-nav" id="mat-nav">
     <div class="mat-nav__brand">
-        <a href="/" aria-label="MatTrakr">
+        <a href="/" aria-label="MatTrakr – Start">
             <span class="mat-logo" aria-hidden="true">@Ui.Logo</span>
-            <span class="mat-nav__name">MatTrakr</span>
+            <span class="mt-wordmark">Mat<strong>Trakr</strong></span>
         </a>
         <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-nav__close" data-nav-close aria-label="Schließen">@Ui.Icon("x")</button>
     </div>
 
-    <nav class="mat-nav__scroll" aria-label="Hauptnavigation">
+    <nav class="mat-nav__scroll" aria-label="Listen" data-nav-panel="lists" hidden="@admin">
         <ul class="mat-nav__list">
-            @* "Listen verwalten" is not an item among the lists: it is the icon action at the end of the heading (SHELL-02). *@
-            <li class="mat-nav__group mat-nav__group--action" role="presentation">
-                <span class="mat-nav__group-title">Listen</span>
-                <a class="mat-nav__group-action" href="/Lists/Manage" title="Listen verwalten" aria-label="Listen verwalten"
-                   aria-current="@(Active("/Lists/Manage") ? "page" : null)">@Ui.Icon("settings")</a>
+            <li>
+                @if (Model.Editable.Count == 0)
+                {
+                    <a class="mat-nav__item mat-nav__item--primary" href="/Lists/Edit">@Ui.Icon("plus")<span>Neue Liste</span></a>
+                }
+                else
+                {
+                    <button type="button" class="mat-nav__item mat-nav__item--primary" data-menu-toggle="add-menu" aria-haspopup="menu" aria-expanded="false">@Ui.Icon("plus")<span>Hinzufügen</span></button>
+                }
             </li>
-            @foreach (var item in Model.Lists)
-            {
-                var href = $"/Lists/{item.List.Id}";
-                <li>
-                    <a class="mat-nav__item @(Active(href) ? "is-active" : "")" href="@href" aria-current="@(Active(href) ? "page" : null)">
-                        @Ui.Icon(TypeIcon(item.List.Type))<span>@item.List.Name</span>
-                        @if (item.Access == ListAccess.ReadOnly)
-                        {
-                            <span class="mat-nav__badge mat-nav__badge--plain" title="Nur Lesen">@Ui.Icon("eye")</span>
-                        }
-                        else if (item.Access != ListAccess.Owner)
-                        {
-                            <span class="mat-nav__badge mat-nav__badge--plain" title="Bearbeiten (geteilt/zugewiesen)">@Ui.Icon("edit")</span>
-                        }
-                    </a>
-                </li>
-            }
-        </ul>
+            <li><a class="@Cls(Is("/"))" href="/" aria-current="@Cur(Is("/"))">@Ui.Icon("home")<span>Start</span></a></li>
 
-        @if (Model.IsAdmin)
-        {
-            <ul class="mat-nav__list">
-                <li class="mat-nav__group" role="presentation">Administration</li>
-                <li><a class="mat-nav__item @(Active("/Admin/Users") ? "is-active" : "")" href="/Admin/Users" aria-current="@(Active("/Admin/Users") ? "page" : null)">@Ui.Icon("users")<span>Benutzer</span></a></li>
-                <li><a class="mat-nav__item @(Active("/Admin/Assignments") ? "is-active" : "")" href="/Admin/Assignments" aria-current="@(Active("/Admin/Assignments") ? "page" : null)">@Ui.Icon("users")<span>Listen-Zuweisungen</span></a></li>
-                <li><a class="mat-nav__item @(Active("/Admin/Settings") ? "is-active" : "")" href="/Admin/Settings" aria-current="@(Active("/Admin/Settings") ? "page" : null)">@Ui.Icon("settings")<span>Einstellungen</span></a></li>
-                <li><a class="mat-nav__item @(Active("/Admin/Backup") ? "is-active" : "")" href="/Admin/Backup" aria-current="@(Active("/Admin/Backup") ? "page" : null)">@Ui.Icon("database")<span>Backup &amp; Restore</span></a></li>
-            </ul>
-        }
+            @if (Model.Own.Count > 0)
+            {
+                <li class="mat-nav__group" role="presentation">Meine Listen</li>
+                @foreach (var entry in Model.Own)
+                {
+                    <partial name="Components/Sidebar/_Item" model="entry" />
+                }
+            }
+            @if (Model.Shared.Count > 0)
+            {
+                <li class="mat-nav__group" role="presentation">Mit mir geteilt</li>
+                @foreach (var entry in Model.Shared)
+                {
+                    <partial name="Components/Sidebar/_Item" model="entry" />
+                }
+            }
+
+            <li class="mt-nav-gap"><a class="@Cls(Under("/Lists/Manage") || Under("/Lists/Edit"))" href="/Lists/Manage" aria-current="@Cur(Is("/Lists/Manage"))">@Ui.Icon("sliders")<span>Listen verwalten</span></a></li>
+        </ul>
     </nav>
 
+    @if (Model.IsAdmin)
+    {
+        <nav class="mat-nav__scroll" aria-label="Administration" data-nav-panel="admin" hidden="@(!admin)">
+            <ul class="mat-nav__list">
+                <li><a class="@Cls(Under("/Admin/Users"))" href="/Admin/Users" aria-current="@Cur(Under("/Admin/Users"))">@Ui.Icon("users")<span>Benutzer</span></a></li>
+                <li><a class="@Cls(Under("/Admin/Assignments"))" href="/Admin/Assignments" aria-current="@Cur(Under("/Admin/Assignments"))">@Ui.Icon("list-checks")<span>Zuweisungen</span></a></li>
+                <li><a class="@Cls(Under("/Admin/Settings"))" href="/Admin/Settings" aria-current="@Cur(Under("/Admin/Settings"))">@Ui.Icon("settings")<span>Einstellungen</span></a></li>
+                <li><a class="@Cls(Under("/Admin/Backup"))" href="/Admin/Backup" aria-current="@Cur(Under("/Admin/Backup"))">@Ui.Icon("database")<span>Backup &amp; Restore</span></a></li>
+            </ul>
+        </nav>
+    }
+
     <div class="mat-nav__foot">
+        @if (Model.IsAdmin)
+        {
+            <div class="mat-nav__switch mat-nav__switch--foot">
+                <button type="button" class="mat-switcher" data-menu-toggle="nav-switch-menu" data-menu-place="top" aria-haspopup="menu" aria-expanded="false">
+                    <span class="mat-switcher__icon">@Ui.Icon(admin ? "shield" : "layers")</span>
+                    <span class="mat-switcher__text"><small data-nav-label="Bereich">Bereich</small><span class="mat-switcher__name">@(admin ? "Administration" : "Listen")</span></span>
+                    @Ui.Icon("chevron-up", "mat-switcher__chev")
+                    <span class="mat-switcher__dot" hidden></span>
+                </button>
+            </div>
+        }
         <div class="mat-nav__account">
-            <button type="button" class="mat-user" data-menu-toggle="user-menu" aria-haspopup="menu" aria-expanded="false">
+            <button type="button" class="mat-user" data-menu-toggle="user-menu" data-menu-place="top" aria-haspopup="menu" aria-expanded="false">
                 <span class="mat-avatar" aria-hidden="true">@Ui.Initials(Model.DisplayName)</span>
                 <span class="mat-user__text">
                     <span class="mat-user__name">@Model.DisplayName</span>
-                    <span class="mat-user__role">@(Model.IsAdmin ? "Administrator" : "Benutzer")</span>
+                    <span class="mat-user__role">@Model.RoleName</span>
                 </span>
                 @Ui.Icon("chevron-up", "mat-user__chev")
             </button>
-            <button type="button" class="mat-theme" data-theme-toggle data-theme-state="system" aria-label="Design umschalten" title="Design umschalten"
-                    data-theme-name-system="System" data-theme-name-light="Hell" data-theme-name-dark="Dunkel">
-                <svg class="mat-icon" data-theme-icon="system" aria-hidden="true" focusable="false"><use href="#mat-i-monitor"></use></svg>
-                <svg class="mat-icon" data-theme-icon="light" aria-hidden="true" focusable="false"><use href="#mat-i-sun"></use></svg>
-                <svg class="mat-icon" data-theme-icon="dark" aria-hidden="true" focusable="false"><use href="#mat-i-moon"></use></svg>
-            </button>
+            <partial name="_ThemeSwitch" />
         </div>
         <div class="mat-nav__version">MatTrakr @version</div>
     </div>
 </aside>
 
+@if (Model.Editable.Count > 0)
+{
+    <div class="mat-menu" id="add-menu" role="menu" aria-label="Hinzufügen zu" hidden>
+        <p class="mt-menu-title" role="presentation">Zu welcher Liste?</p>
+        @foreach (var list in Model.Editable)
+        {
+            <a class="mat-menu__item" role="menuitem" href="/Lists/@list.Id/Add">@Ui.Icon(Ui.TypeIcon(list.Type))<span>@list.Name</span></a>
+        }
+        <div class="mat-menu__sep" role="separator"></div>
+        <a class="mat-menu__item" role="menuitem" href="/Lists/Edit">@Ui.Icon("plus")<span>Neue Liste</span></a>
+    </div>
+}
+
+@if (Model.IsAdmin)
+{
+    <div class="mat-menu" id="nav-switch-menu" role="menu" aria-label="Bereiche" data-nav-scope="mat-nav" hidden>
+        <button type="button" class="mat-menu__item" role="menuitemradio" aria-checked="@(admin ? "false" : "true")" data-nav-set="lists" data-nav-title="Listen">@Ui.Icon("layers")<span>Listen</span>@Ui.Icon("check", "mat-menu__check")</button>
+        <button type="button" class="mat-menu__item" role="menuitemradio" aria-checked="@(admin ? "true" : "false")" data-nav-set="admin" data-nav-title="Administration">@Ui.Icon("shield")<span>Administration</span>@Ui.Icon("check", "mat-menu__check")</button>
+    </div>
+}
+
 <div class="mat-menu" id="user-menu" role="menu" aria-label="@Model.DisplayName" hidden>
     <div class="mat-menu__head">
         <span class="mat-avatar" aria-hidden="true">@Ui.Initials(Model.DisplayName)</span>
-        <div><strong>@Model.DisplayName</strong><small>@(Model.IsAdmin ? "Administrator" : "Benutzer")</small></div>
+        <div><strong>@Model.DisplayName</strong><small>@Model.RoleName</small></div>
     </div>
     <a class="mat-menu__item" role="menuitem" href="/Profile">@Ui.Icon("user-circle")<span>Mein Konto</span></a>
     <div class="mat-menu__sep" role="separator"></div>

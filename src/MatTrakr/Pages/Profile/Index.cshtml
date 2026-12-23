@@ -1,15 +1,13 @@
 @page "/Profile"
-@using MatTrakr.Data
 @model MatTrakr.Pages.Profile.IndexModel
 @{
     ViewData["Title"] = "Mein Konto";
     ViewData["Width"] = "narrow";
 }
 
-@* --- Account & display --- *@
-<div class="mat-card">
-    <div class="mat-card__head">@Ui.Icon("user-circle")<span class="mat-card__title">Konto &amp; Anzeige</span></div>
-    <div class="mat-card__body">
+<section class="mat-card" aria-labelledby="account-title">
+    <div class="mat-card__head">@Ui.Icon("user-circle")<h2 class="mat-card__title" id="account-title">Konto &amp; Anzeige</h2></div>
+    <div class="mat-card__body mat-form">
         @if (!string.IsNullOrEmpty(Model.Success))
         {
             <div class="mat-alert mat-alert--success" role="status">@Ui.Icon("check-circle")<span>@Model.Success</span></div>
@@ -19,51 +17,44 @@
             <div class="mat-alert mat-alert--danger" role="alert">@Ui.Icon("alert")<span>@Model.Error</span></div>
         }
 
+        <div class="mt-person">
+            <span class="mat-avatar mat-avatar--lg" aria-hidden="true">@Ui.Initials(Model.DisplayName)</span>
+            <div><strong>@Model.Username</strong><small>@Model.RoleName</small></div>
+        </div>
+
         <form method="post" asp-page-handler="Account" class="mat-form">
-            <div class="mat-form__grid">
-                <div class="mat-field">
-                    <label asp-for="DisplayName" class="mat-label">Anzeigename</label>
-                    <input asp-for="DisplayName" class="mat-input" />
-                </div>
-                <div class="mat-field">
-                    <label class="mat-label" for="username">Benutzername</label>
-                    <input id="username" class="mat-input" value="@Model.Username" disabled />
-                    <span class="mat-hint">Rolle: @Model.RoleName</span>
-                </div>
+            <div class="mat-field">
+                <label asp-for="DisplayName" class="mat-label">Anzeigename</label>
+                <input asp-for="DisplayName" class="mat-input" maxlength="150" autocomplete="name" />
             </div>
 
-            <div class="mat-field">
-                <span class="mat-label">Status-Anzeige auf den Kacheln</span>
-                <div class="mat-form__grid">
-                    <label class="mat-option">
-                        <input type="radio" asp-for="CardStatusPosition" value="@CardStatusPosition.Above" id="posAbove" />
-                        <span>
-                            <strong>Über dem Cover</strong>
-                            <span class="mat-hint mat-d-block">Kompaktes Tag oberhalb des Covers.</span>
-                        </span>
+            <fieldset class="mat-field mat-fieldset mt-plain">
+                <legend class="mat-legend">Status auf den Covern</legend>
+                <div class="mt-poschoices">
+                    <label class="mt-poschoice">
+                        <input type="radio" asp-for="CardStatusPosition" value="@CardStatusPosition.Above" id="posAbove" class="mt-toggle-input" />
+                        <span class="mt-cover mt-tint--1" aria-hidden="true"><span class="mt-mark mt-mark--done">@Ui.Icon("check-circle")</span></span>
+                        <span><strong>Oben</strong><small>Ein kleines Zeichen in der Ecke</small></span>
                     </label>
-                    <label class="mat-option">
-                        <input type="radio" asp-for="CardStatusPosition" value="@CardStatusPosition.Below" id="posBelow" />
-                        <span>
-                            <strong>Unter dem Cover</strong>
-                            <span class="mat-hint mat-d-block">Größer, über die volle Coverbreite.</span>
-                        </span>
+                    <label class="mt-poschoice mt-tile--bottom">
+                        <input type="radio" asp-for="CardStatusPosition" value="@CardStatusPosition.Below" id="posBelow" class="mt-toggle-input" />
+                        <span class="mt-cover mt-tint--1" aria-hidden="true"><span class="mt-mark mt-mark--done">@Ui.Icon("check-circle")<span>Gesehen</span></span></span>
+                        <span><strong>Unten</strong><small>Mit Text, über die ganze Breite</small></span>
                     </label>
                 </div>
-            </div>
+            </fieldset>
 
             <div class="mat-btn-row">
                 <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("check")<span>Speichern</span></button>
-                <a href="/" class="mat-btn mat-btn--secondary">@Ui.Icon("arrow-left")<span>Zurück</span></a>
+                <a href="/" class="mat-btn mat-btn--secondary">@Ui.Icon("back")<span>Zurück</span></a>
             </div>
         </form>
     </div>
-</div>
+</section>
 
-@* --- Password --- *@
-<div class="mat-card">
-    <div class="mat-card__head">@Ui.Icon("key")<span class="mat-card__title">Passwort ändern</span></div>
-    <div class="mat-card__body">
+<section class="mat-card" aria-labelledby="password-title">
+    <div class="mat-card__head">@Ui.Icon("key")<h2 class="mat-card__title" id="password-title">Passwort ändern</h2></div>
+    <div class="mat-card__body mat-form">
         @if (!string.IsNullOrEmpty(Model.PasswordSuccess))
         {
             <div class="mat-alert mat-alert--success" role="status">@Ui.Icon("check-circle")<span>@Model.PasswordSuccess</span></div>
@@ -82,9 +73,10 @@
                 <div class="mat-field">
                     <label asp-for="NewPassword" class="mat-label">Neues Passwort</label>
                     <input asp-for="NewPassword" type="password" class="mat-input" autocomplete="new-password" />
+                    <span class="mat-hint">Mindestens 6 Zeichen</span>
                 </div>
                 <div class="mat-field">
-                    <label asp-for="ConfirmPassword" class="mat-label">Bestätigen</label>
+                    <label asp-for="ConfirmPassword" class="mat-label">Noch einmal</label>
                     <input asp-for="ConfirmPassword" type="password" class="mat-input" autocomplete="new-password" />
                 </div>
             </div>
@@ -93,4 +85,4 @@
             </div>
         </form>
     </div>
-</div>
+</section>

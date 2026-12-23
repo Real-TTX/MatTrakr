@@ -1,0 +1,65 @@
+@model CoverTileModel
+@{
+    var item = Model.Item;
+    var (key, icon, text) = StatusDisplay.Badge(item, Model.Type);
+    var bottom = Model.Position == CardStatusPosition.Below;
+    var seasons = item.TotalSeasons is > 0 ? item.TotalSeasons.Value : 0;
+    var showBar = seasons > 0 && item.Status is ItemStatus.Partial or ItemStatus.Abandoned && item.WatchedSeasons > 0;
+    var tag = Model.Href is null ? "div" : "a";
+}
+@functions {
+    /// <summary>What the small mark says beside its icon; at the bottom edge there is room for the word.</summary>
+    private static string MarkText(ListItem item, MediaType type, bool bottom) => item.Status switch
+    {
+        ItemStatus.Partial when item.TotalSeasons is > 0 => $"{item.WatchedSeasons}/{item.TotalSeasons}",
+        ItemStatus.Partial => bottom ? "Teilweise" : string.Empty,
+        _ => bottom ? StatusDisplay.Badge(item, type).Text : string.Empty,
+    };
+}
+@{
+    var mark = MarkText(item, Model.Type, bottom);
+}
+@if (Model.Href is not null)
+{
+    @:<a class="mt-tile mt-tile--@key @(bottom ? "mt-tile--bottom" : "")" href="@Model.Href">
+}
+else
+{
+    @:<div class="mt-tile mt-tile--@key @(bottom ? "mt-tile--bottom" : "")">
+}
+    <span class="mt-tile__cover">
+        <partial name="_Cover" model="@(new CoverModel(item.Title, item.CoverUrl, Model.Type))" />
+        @if (key != "open" || bottom)
+        {
+            <span class="mt-mark mt-mark--@key" title="@text">@Ui.Icon(icon)@if (mark.Length > 0) {<span aria-hidden="true">@mark</span>}</span>
+        }
+        @if (showBar)
+        {
+            <span class="mt-tile__bar" aria-hidden="true"><span data-pct="@(item.WatchedSeasons * 100 / seasons)"></span></span>
+        }
+    </span>
+    <span class="mt-tile__body">
+        <span class="mt-tile__title" title="@item.Title">@item.Title</span>
+        <span class="mt-tile__meta">
+            <span>@(Model.Note ?? item.Year?.ToString())</span>
+            @if (Model.MyStars > 0)
+            {
+                <span class="mt-stars" title="Meine Bewertung: @Model.MyStars von 5">
+                    <span class="mat-sr-only">Meine Bewertung: @Model.MyStars von 5</span>
+                    @for (var s = 1; s <= 5; s++)
+                    {
+                        @Ui.Icon("star", s <= Model.MyStars ? null : "is-off")
+                    }
+                </span>
+            }
+        </span>
+        <span class="mat-sr-only">@text</span>
+    </span>
+@if (Model.Href is not null)
+{
+    @:</a>
+}
+else
+{
+    @:</div>
+}

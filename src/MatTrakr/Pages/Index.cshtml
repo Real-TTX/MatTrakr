@@ -1,53 +1,131 @@
 @page
-@using MatTrakr.Data
-@using MatTrakr.Services
 @model IndexModel
 @{
-    ViewData["Title"] = "Meine Listen";
+    ViewData["Title"] = "Start";
+    var home = Model.Home;
 }
-
 @functions {
-    private static string TypeIcon(MediaType type) => type switch
-    {
-        MediaType.Movies => "film",
-        MediaType.Series => "tv",
-        MediaType.Books => "book",
-        _ => "collection",
-    };
-
-    private static string DoneLabel(MediaType type) =>
-        type == MediaType.Books ? "gelesen" : "gesehen";
+    /// <summary>The line under a cover of the row: how far a series is, or which list the entry is from.</summary>
+    private static string Note(UpNextItem next) =>
+        next.Item is { Status: ItemStatus.Partial, NextSeason: { } season }
+            ? $"Staffel {season} von {next.Item.TotalSeasons}"
+            : next.ListName;
 }
 
-<div class="mt-home-grid">
-    @foreach (var card in Model.Cards)
+@if (home.Lists.Count == 0)
+{
+    <partial name="_Empty" model="@(new EmptyModel("layers", "Lege deine erste Liste an", "Zum Beispiel für Filme, die du noch sehen willst.", [new EmptyAction("Neue Liste", "/Lists/Edit")], First: true))" />
+}
+else if (Model.IsFirstRun)
+{
+    <section class="mat-card mt-welcome">
+        <div class="mt-fan mt-fan--lg" aria-hidden="true">
+            <span class="mt-cover mt-tint--4"><span class="mt-cover__drawn">@Ui.Icon("book")</span></span>
+            <span class="mt-cover mt-tint--7"><span class="mt-cover__drawn">@Ui.Icon("film")</span></span>
+            <span class="mt-cover mt-tint--1"><span class="mt-cover__drawn">@Ui.Icon("tv")</span></span>
+        </div>
+        <h2>Was möchtest du dir merken?</h2>
+        <p>Such einen Titel und füge ihn hinzu. Danach siehst du hier, was als Nächstes dran ist.</p>
+        <div class="mt-empty__actions">
+            @foreach (var list in Model.StartLists)
+            {
+                <a class="mat-btn mat-btn--secondary mat-btn--lg" href="/Lists/@list.Id/Add">@Ui.Icon(Ui.TypeIcon(list.Type))<span>@Ui.TypeOne(list.Type) suchen</span></a>
+            }
+        </div>
+    </section>
+}
+else
+{
+    @if (home.UpNext.Count > 0)
     {
-        var pct = card.Total == 0 ? 0 : card.Done * 100 / card.Total;
-        <a href="/Lists/@card.List.Id" class="mat-card mat-card--link mt-home-card">
-            <div class="mt-home-card__icon">@Ui.Icon(TypeIcon(card.List.Type))</div>
-            <div class="mt-home-card__body">
-                <div class="mt-home-card__title">@card.List.Name</div>
-                <div class="mt-home-card__meta">
-                    @card.Done von @card.Total @DoneLabel(card.List.Type)
-                    @if (card.Access == ListAccess.ReadOnly)
-                    {
-                        <span class="mat-tag">Nur Lesen</span>
-                    }
-                    else if (card.Access != ListAccess.Owner)
-                    {
-                        <span class="mat-tag">Geteilt</span>
-                    }
-                </div>
-                @if (card.Total > 0)
+        <section class="mat-section" aria-labelledby="up-next">
+            <h2 id="up-next" class="mt-h2">@Model.UpNextTitle</h2>
+            <div class="mt-row">
+                @foreach (var next in home.UpNext)
                 {
-                    <div class="mt-progress"><div class="mt-progress__bar" data-pct="@pct" role="progressbar" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100"></div></div>
+                    <partial name="_CoverTile" model="@(new CoverTileModel(next.Item, next.Type, CardStatusPosition.Above, $"/Lists/{next.Item.ListId}/Items/{next.Item.Id}", Note: Note(next)))" />
                 }
             </div>
-        </a>
+        </section>
     }
-</div>
 
-<div class="mat-actions mat-mt-6">
-    <a href="/Lists/Edit" class="mat-btn mat-btn--primary">@Ui.Icon("plus")<span>Neue Liste</span></a>
-    <a href="/Lists/Manage" class="mat-btn mat-btn--secondary">@Ui.Icon("settings")<span>Listen verwalten</span></a>
-</div>
+    <div class="mat-stats">
+        <div class="mat-stat">
+            <span class="mat-stat__label">Offen</span>
+            <span class="mat-stat__value">@home.Totals.Open</span>
+            @Ui.Icon("circle", "mat-stat__icon")
+        </div>
+        <div class="mat-stat">
+            <span class="mat-stat__label">Angefangen</span>
+            <span class="mat-stat__value">@home.Totals.Partial</span>
+            @Ui.Icon("progress-play", "mat-stat__icon")
+        </div>
+        <div class="mat-stat">
+            <span class="mat-stat__label">Geschafft</span>
+            <span class="mat-stat__value">@home.Totals.Done</span>
+            @Ui.Icon("check-circle", "mat-stat__icon")
+        </div>
+        @if (home.MyAverageStars is { } average)
+        {
+            <div class="mat-stat">
+                <span class="mat-stat__label">Meine Bewertung</span>
+                <span class="mat-stat__value">@average.ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("de-DE"))</span>
+                <span class="mat-stat__delta">im Schnitt aus @home.MyRatingCount</span>
+                @Ui.Icon("star", "mat-stat__icon")
+            </div>
+        }
+    </div>
+}
+
+@if (home.Lists.Count > 0)
+{
+    <section class="mat-section" aria-labelledby="my-lists">
+        <h2 id="my-lists" class="mt-h2">Listen</h2>
+        <div class="mt-shelves">
+            @foreach (var shelf in home.Lists)
+            {
+                <a href="/Lists/@shelf.List.Id" class="mat-card mat-card--link mt-shelf">
+                    <span class="mt-shelf__stage">
+                        <span class="mt-fan" aria-hidden="true">
+                            @for (var i = 0; i < 3; i++)
+                            {
+                                if (i < shelf.Covers.Count)
+                                {
+                                    <partial name="_Cover" model="@(new CoverModel(shelf.Covers[i].Title, shelf.Covers[i].Url, shelf.List.Type))" />
+                                }
+                                else if (shelf.Covers.Count == 0)
+                                {
+                                    <span class="mt-cover mt-cover--blank">@if (i == 0) { @Ui.Icon(Ui.TypeIcon(shelf.List.Type)) }</span>
+                                }
+                            }
+                        </span>
+                    </span>
+                    <span class="mt-shelf__body">
+                        <span class="mt-shelf__name">@Ui.Icon(Ui.TypeIcon(shelf.List.Type))<span>@shelf.List.Name</span></span>
+                        <span class="mt-shelf__facts">
+                            <span>@(shelf.Counts.Total == 0 ? "Noch leer" : StatusDisplay.Progress(shelf.List.Type, shelf.Counts.Done, shelf.Counts.Total))</span>
+                            @if (shelf.Access == ListAccess.ReadOnly)
+                            {
+                                <span class="mat-tag">Nur Lesen</span>
+                            }
+                            else if (shelf.Access != ListAccess.Owner)
+                            {
+                                <span class="mat-tag">Geteilt</span>
+                            }
+                        </span>
+                        @if (shelf.Access != ListAccess.Owner && !string.IsNullOrWhiteSpace(shelf.List.Owner?.DisplayName))
+                        {
+                            <span class="mt-shelf__owner">von @shelf.List.Owner.DisplayName</span>
+                        }
+                        <span class="mat-meter mt-shelf__meter" aria-hidden="true"><span class="mat-meter__fill" data-pct="@shelf.Counts.DonePercent"></span></span>
+                    </span>
+                </a>
+            }
+        </div>
+    </section>
+
+    <div class="mat-actions">
+        <a href="/Lists/Edit" class="mat-btn mat-btn--primary">@Ui.Icon("plus")<span>Neue Liste</span></a>
+        <a href="/Lists/Manage" class="mat-btn mat-btn--secondary">@Ui.Icon("sliders")<span>Listen verwalten</span></a>
+    </div>
+}

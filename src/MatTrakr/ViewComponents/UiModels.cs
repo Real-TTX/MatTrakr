@@ -1,3 +1,6 @@
+using MatTrakr.Data;
+using MatTrakr.Services;
+
 namespace MatTrakr.ViewComponents;
 
 // ---------------------------------------------------------------------------
@@ -5,6 +8,24 @@ namespace MatTrakr.ViewComponents;
 // _FormActionsBar, _TabBar). Each carries an Id prefix so multiple instances
 // of the same control can coexist on one page.
 // ---------------------------------------------------------------------------
+
+/// <summary>One step of the breadcrumb; the last one is the page itself.</summary>
+public sealed record Crumb(string Text, string? Url = null);
+
+/// <summary>A cover (2:3): the picture, or a drawn one with the title when there is none or it does not load.</summary>
+public sealed record CoverModel(string Title, string? Url, MediaType Type, string? CssClass = null, bool Lazy = true);
+
+/// <summary>One entry as a cover with its status on it. Without <see cref="Href"/> it is not a link (the public page).</summary>
+public sealed record CoverTileModel(ListItem Item, MediaType Type, CardStatusPosition Position, string? Href = null, int MyStars = 0, string? Note = null);
+
+/// <summary>The head of a list: type, name, progress and how it is shared.</summary>
+public sealed record ListHeadModel(TrackList List, StatusCounts Counts, ListAccess Access, string? OwnerName = null);
+
+/// <summary>An action of an empty state.</summary>
+public sealed record EmptyAction(string Text, string Url, string Icon = "plus", bool Primary = true);
+
+/// <summary>An empty, first-run or error state: an icon, a title, one sentence and what to do.</summary>
+public sealed record EmptyModel(string Icon, string Title, string? Text = null, IReadOnlyList<EmptyAction>? Actions = null, bool First = false);
 
 /// <summary>One select-based filter in the toolbar.</summary>
 public class ToolbarFilter
@@ -81,9 +102,11 @@ public class TabItem
     public int? Badge { get; set; }
 }
 
+/// <summary>Quick filters above a list: links with a count, the current one marked.</summary>
 public class TabBarModel
 {
     public string Id { get; set; } = "tabs";
+    public string Label { get; set; } = "Filter";
     public string ActiveKey { get; set; } = string.Empty;
     public List<TabItem> Tabs { get; set; } = new();
 }

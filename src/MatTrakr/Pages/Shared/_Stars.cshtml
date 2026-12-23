@@ -1,0 +1,9 @@
+@model int
+@* Stars that are only shown (1–5). *@
+<span class="mt-stars" title="@Model von 5">
+    <span class="mat-sr-only">@Model von 5 Sternen</span>
+    @for (var s = 1; s <= 5; s++)
+    {
+        @Ui.Icon("star", s <= Model ? null : "is-off")
+    }
+</span>

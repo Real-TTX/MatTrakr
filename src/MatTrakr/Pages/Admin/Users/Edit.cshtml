@@ -1,10 +1,9 @@
 @page "{id:long?}"
-@using MatTrakr.Data
-@using MatTrakr.ViewComponents
 @model MatTrakr.Pages.Admin.Users.EditModel
 @{
     ViewData["Title"] = Model.IsNew ? "Neuer Benutzer" : "Benutzer bearbeiten";
     ViewData["Width"] = "narrow";
+    ViewData["Crumbs"] = new List<Crumb> { new("Administration"), new("Benutzer", "/Admin/Users"), new(Model.IsNew ? "Neu" : "Bearbeiten") };
 }
 
 @if (!string.IsNullOrEmpty(Model.Error))
@@ -17,56 +16,50 @@
         <form method="post" class="mat-form">
             <input type="hidden" asp-for="Id" />
 
-            <div class="mat-field">
-                <label asp-for="Username" class="mat-label">Benutzername <span class="mat-req">*</span></label>
-                <input asp-for="Username" class="mat-input" autocomplete="off" />
-            </div>
-
-            <div class="mat-field">
-                <label asp-for="DisplayName" class="mat-label">Anzeigename</label>
-                <input asp-for="DisplayName" class="mat-input" autocomplete="off" />
+            <div class="mat-form__grid">
+                <div class="mat-field">
+                    <label asp-for="Username" class="mat-label">Benutzername <span class="mat-req">*</span></label>
+                    <input asp-for="Username" class="mat-input" autocomplete="off" autocapitalize="none" spellcheck="false" />
+                </div>
+                <div class="mat-field">
+                    <label asp-for="DisplayName" class="mat-label">Anzeigename</label>
+                    <input asp-for="DisplayName" class="mat-input" autocomplete="off" />
+                </div>
             </div>
 
             <div class="mat-field">
                 <label asp-for="Role" class="mat-label">Rolle</label>
                 <select asp-for="Role" class="mat-select">
-                    <option value="@UserRole.User">User</option>
-                    <option value="@UserRole.Verwalter">Verwalter</option>
-                    <option value="@UserRole.Admin">Admin</option>
+                    <option value="@UserRole.User">Benutzer – eigene Listen</option>
+                    <option value="@UserRole.Verwalter">Verwalter – dazu zugewiesene Listen</option>
+                    <option value="@UserRole.Admin">Administrator – alles</option>
                 </select>
             </div>
+
+            <div class="mat-field">
+                <label asp-for="Password" class="mat-label">@(Model.IsNew ? "Erstes Passwort" : "Neues Passwort") @if (Model.IsNew) { <span class="mat-req">*</span> }</label>
+                <input asp-for="Password" type="password" class="mat-input" autocomplete="new-password" />
+                <span class="mat-hint">@(Model.IsNew ? "Mindestens 6 Zeichen" : "Leer lassen, um es nicht zu ändern")</span>
+            </div>
+
+            <label class="mat-switch">
+                <input asp-for="MustChangePassword" type="checkbox" />
+                <span class="mat-switch__track" aria-hidden="true"></span>
+                <span>Muss das Passwort beim nächsten Anmelden ändern</span>
+            </label>
 
             <label class="mat-switch">
                 <input asp-for="IsActive" type="checkbox" />
                 <span class="mat-switch__track" aria-hidden="true"></span>
-                <span>Aktiv</span>
+                <span>Darf sich anmelden</span>
             </label>
-
-            <div class="mat-field">
-                <label asp-for="Password" class="mat-label">
-                    @(Model.IsNew ? "Initialpasswort *" : "Neues Passwort (leer = unverändert)")
-                </label>
-                <input asp-for="Password" type="password" class="mat-input" autocomplete="new-password" />
-            </div>
-
-            <label class="mat-check">
-                <input asp-for="MustChangePassword" type="checkbox" />
-                <span class="mat-check__text">Passwortänderung beim nächsten Login erzwingen</span>
-            </label>
-
-            @if (Model.IsNew)
-            {
-                <div class="mat-alert mat-alert--info" role="note">
-                    @Ui.Icon("info")<span>Beim Anlegen werden automatisch die Listen <strong>Movies</strong>,
-                    <strong>Series</strong> und <strong>Books</strong> erstellt.</span>
-                </div>
-            }
 
             <partial name="_FormActionsBar" model="@(new FormActionsModel
             {
+                SaveText = Model.IsNew ? "Anlegen" : "Speichern",
                 BackUrl = "/Admin/Users",
                 DeleteHandler = Model.IsNew ? null : "Delete",
-                DeleteConfirm = "Benutzer inklusive aller Listen wirklich löschen?",
+                DeleteConfirm = "Benutzer mit allen Listen löschen?",
             })" />
         </form>
 

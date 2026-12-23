@@ -3,42 +3,33 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using MatTrakr.Data;
 using MatTrakr.Services;
+using MatTrakr.ViewComponents;
 
 namespace MatTrakr.Pages.Lists;
 
 public class DetailsModel : PageModel
 {
-    private const int PageSize = 24;
-
     private readonly AppDbContext _db;
     private readonly ListAccessService _access;
+    private readonly ShelfService _shelf;
     private readonly ICurrentUser _currentUser;
 
-    public DetailsModel(AppDbContext db, ListAccessService access, ICurrentUser currentUser)
+    public DetailsModel(AppDbContext db, ListAccessService access, ShelfService shelf, ICurrentUser currentUser)
     {
         _db = db;
         _access = access;
+        _shelf = shelf;
         _currentUser = currentUser;
     }
 
-    public TrackList List { get; set; } = null!;
-    public ListAccess Access { get; set; }
-    public List<ListItem> Items { get; set; } = new();
-    public int TotalCount { get; set; }
+    public TrackList List { get; private set; } = null!;
+    public ListAccess Access { get; private set; }
+    public ListPageModel Body { get; private set; } = null!;
 
-    public string? Q { get; set; }
-    public string? StatusFilter { get; set; }
-    public string Sort { get; set; } = "title";
-    public int PageNumber { get; set; } = 1;
-    public int PageSizeValue => PageSize;
+    /// <summary>The name of the owner, only for a list of somebody else.</summary>
+    public string? OwnerName { get; private set; }
 
     public bool CanEdit => Access >= ListAccess.Edit;
-    public CardStatusPosition StatusPosition { get; set; } = CardStatusPosition.Above;
-    public Dictionary<long, int> MyRatings { get; set; } = new();
-
-    /// <summary>"Gesehen"/"Gelesen" depending on list type.</summary>
-    public string DoneWord => List.Type == MediaType.Books ? "Gelesen" : "Gesehen";
-    public string OpenWord => List.Type == MediaType.Books ? "Ungelesen" : "Ungesehen";
 
     public async Task<IActionResult> OnGetAsync(long id, string? q, string? status, string? sort, int p = 1)
     {
@@ -48,46 +39,22 @@ public class DetailsModel : PageModel
         Access = await _access.GetAccessAsync(userId.Value, id);
         if (Access == ListAccess.None) return Redirect("/Account/AccessDenied");
 
-        StatusPosition = await _db.Users.Where(u => u.Id == userId.Value)
-            .Select(u => u.CardStatusPosition).FirstOrDefaultAsync();
+        List = await _db.Lists.AsNoTracking().Include(l => l.Owner).FirstAsync(l => l.Id == id);
+        OwnerName = Access == ListAccess.Owner ? null : List.Owner?.DisplayName;
 
-        List = (await _db.Lists.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id))!;
-
-        Q = q;
-        StatusFilter = status;
-        Sort = string.IsNullOrEmpty(sort) ? "title" : sort;
-        PageNumber = Math.Max(1, p);
-
-        var query = _db.ListItems.AsNoTracking().Where(i => i.ListId == id);
-
-        if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(i => EF.Functions.Like(i.Title, $"%{q}%"));
-
-        if (status == "done") query = query.Where(i => i.Status == ItemStatus.Done);
-        else if (status == "open") query = query.Where(i => i.Status == ItemStatus.Open);
-        else if (status == "partial") query = query.Where(i => i.Status == ItemStatus.Partial);
-        else if (status == "abandoned") query = query.Where(i => i.Status == ItemStatus.Abandoned);
-
-        TotalCount = await query.CountAsync();
-
-        query = Sort switch
+        sort = string.IsNullOrEmpty(sort) ? "title" : sort;
+        var page = await _shelf.GetItemsAsync(id, q, status, sort, p);
+        Body = new ListPageModel
         {
-            "title_desc" => query.OrderByDescending(i => i.Title),
-            "year" => query.OrderByDescending(i => i.Year),
-            "added" => query.OrderByDescending(i => i.CreateDate),
-            _ => query.OrderBy(i => i.Title),
+            List = List,
+            Page = page,
+            Q = q,
+            Status = status,
+            Sort = sort,
+            Position = await _db.Users.Where(u => u.Id == userId.Value).Select(u => u.CardStatusPosition).FirstOrDefaultAsync(),
+            MyStars = await _shelf.GetMyStarsAsync(userId.Value, page.Items.Select(i => i.Id).ToList()),
+            Linked = true,
         };
-
-        Items = await query
-            .Skip((PageNumber - 1) * PageSize)
-            .Take(PageSize)
-            .ToListAsync();
-
-        var itemIds = Items.Select(i => i.Id).ToList();
-        MyRatings = await _db.ItemRatings.AsNoTracking()
-            .Where(r => r.UserId == userId.Value && itemIds.Contains(r.ListItemId))
-            .ToDictionaryAsync(r => r.ListItemId, r => r.Stars);
-
         return Page();
     }
 }

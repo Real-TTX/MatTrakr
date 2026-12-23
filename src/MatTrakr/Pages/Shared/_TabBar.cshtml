@@ -1,19 +1,15 @@
-@model MatTrakr.ViewComponents.TabBarModel
-
-<div class="mat-tabs" id="@Model.Id" role="tablist">
+@model TabBarModel
+@* Quick filters: links that change the page, so they are a navigation, not a tablist. *@
+<nav class="mt-filters" id="@Model.Id" aria-label="@Model.Label">
     @foreach (var tab in Model.Tabs)
     {
-        <a class="mat-tab @(tab.Key == Model.ActiveKey ? "is-active" : null)" href="@(tab.Url ?? "#")"
-           aria-selected="@(tab.Key == Model.ActiveKey ? "true" : "false")">
-            @if (!string.IsNullOrEmpty(tab.Icon))
-            {
-                @Ui.Icon(tab.Icon)
-            }
+        var on = tab.Key == Model.ActiveKey;
+        <a class="mt-filter @(on ? "is-active" : null)" href="@tab.Url" aria-current="@(on ? "true" : null)">
             <span>@tab.Text</span>
-            @if (tab.Badge is not null)
+            @if (tab.Badge is { } badge)
             {
-                <span class="mat-badge mat-badge--soft">@tab.Badge</span>
+                <span class="mt-filter__count">@badge</span>
             }
         </a>
     }
-</div>
+</nav>

@@ -40,7 +40,7 @@ public class MediaSearchService
     public async Task<(bool Ok, string Message)> TestTmdbKeyAsync(string apiKey, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
-            return (false, "Kein API-Key angegeben.");
+            return (false, "Trag zuerst einen Schlüssel ein.");
 
         try
         {
@@ -49,8 +49,8 @@ public class MediaSearchService
                 $"configuration?api_key={Uri.EscapeDataString(apiKey)}", ct);
 
             return response.IsSuccessStatusCode
-                ? (true, "Verbindung erfolgreich – der TMDb-Key ist gültig.")
-                : (false, $"TMDb hat abgelehnt ({(int)response.StatusCode}). Bitte Key prüfen.");
+                ? (true, "TMDb ist verbunden, der Schlüssel stimmt.")
+                : (false, $"TMDb lehnt den Schlüssel ab ({(int)response.StatusCode}). Prüf ihn noch einmal.");
         }
         catch (Exception ex)
         {

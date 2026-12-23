@@ -32,7 +32,7 @@ public class IndexModel : PageModel
             ["GoogleBooks:ApiKey"] = GoogleBooksApiKey?.Trim(),
         });
 
-        Success = "Einstellungen gespeichert. Sie sind sofort wirksam – kein Neustart nötig.";
+        Success = "Gespeichert.";
         return Page();
     }
 

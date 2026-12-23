@@ -24,6 +24,9 @@ public class EditModel : PageModel
 
     public bool IsNew => Id == 0;
     public bool IsDefault { get; set; }
+
+    /// <summary>The saved name (the breadcrumb), also while the field holds something else.</summary>
+    public string ListName { get; private set; } = string.Empty;
     public string? Error { get; set; }
 
     public async Task<IActionResult> OnGetAsync(long? id)
@@ -34,7 +37,7 @@ public class EditModel : PageModel
         if (list is null) return Redirect("/Account/AccessDenied");
 
         Id = list.Id;
-        Name = list.Name;
+        Name = ListName = list.Name;
         Type = list.Type;
         IsDefault = list.IsDefault;
         return Page();
@@ -48,6 +51,13 @@ public class EditModel : PageModel
         if (string.IsNullOrWhiteSpace(Name))
         {
             Error = "Bitte einen Namen angeben.";
+            if (!IsNew)
+            {
+                var saved = await LoadOwnedAsync(Id);
+                if (saved is null) return Redirect("/Account/AccessDenied");
+                ListName = saved.Name;
+                Type = saved.Type;
+            }
             return Page();
         }
 
@@ -73,6 +83,7 @@ public class EditModel : PageModel
         existing.Name = Name.Trim();
         // Type stays fixed once items may exist — keeps the move rule intact.
         await _db.SaveChangesAsync();
+        TempData["Flash"] = "Gespeichert.";
         return Redirect($"/Lists/{Id}");
     }
 
@@ -83,6 +94,7 @@ public class EditModel : PageModel
 
         _db.Lists.Remove(list); // cascades items, shares, assignments
         await _db.SaveChangesAsync();
+        TempData["Flash"] = $"„{list.Name}“ gelöscht.";
         return Redirect("/");
     }
 

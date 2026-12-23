@@ -1,0 +1,36 @@
+@model ListHeadModel
+@{
+    var c = Model.Counts;
+}
+<header class="mt-listhead">
+    <span class="mt-typetile mt-typetile--lg" aria-hidden="true">@Ui.Icon(Ui.TypeIcon(Model.List.Type))</span>
+    <div class="mt-listhead__main">
+        <h1>@Model.List.Name</h1>
+        <p class="mt-listhead__facts">
+            @if (c.Total == 0)
+            {
+                <span>Noch keine Einträge</span>
+            }
+            else
+            {
+                <span>@StatusDisplay.Progress(Model.List.Type, c.Done, c.Total)</span>
+                @if (c.Partial > 0)
+                {
+                    <span>@c.Partial angefangen</span>
+                }
+            }
+            @if (!string.IsNullOrEmpty(Model.OwnerName))
+            {
+                <span>von @Model.OwnerName</span>
+            }
+            @if (Model.Access == ListAccess.ReadOnly)
+            {
+                <span class="mat-pill mat-pill--plain">@Ui.Icon("eye") Nur Lesen</span>
+            }
+        </p>
+        @if (c.Total > 0)
+        {
+            <div class="mat-meter mt-listhead__meter" role="progressbar" aria-label="Fortschritt" aria-valuenow="@c.DonePercent" aria-valuemin="0" aria-valuemax="100"><div class="mat-meter__fill" data-pct="@c.DonePercent"></div></div>
+        }
+    </div>
+</header>

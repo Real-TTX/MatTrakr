@@ -15,13 +15,13 @@
     </button>
     @if (!string.IsNullOrEmpty(Model.BackUrl))
     {
-        <a href="@Model.BackUrl" class="mat-btn mat-btn--secondary">@Ui.Icon("arrow-left")<span>@Model.BackText</span></a>
+        <a href="@Model.BackUrl" class="mat-btn mat-btn--secondary">@Ui.Icon("back")<span>@Model.BackText</span></a>
     }
 
     @if (!string.IsNullOrEmpty(Model.DeleteHandler))
     {
         <span class="mat-btn-row__spacer"></span>
-        <button type="submit" class="mat-btn mat-btn--danger"
+        <button type="submit" class="mat-btn mat-btn--ghost mat-btn--end mt-danger"
                 form="@($"deleteForm_{Model.DeleteHandler}")"
                 data-confirm="@(Model.DeleteConfirm ?? "Wirklich löschen?")" data-confirm-ok="Löschen">
             @Ui.Icon("trash")<span>@Model.DeleteText</span>

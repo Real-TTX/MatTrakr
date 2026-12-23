@@ -1,0 +1,28 @@
+@model ListPageModel
+@* The covers of a list with the filter tabs, the search and the pages; used by the list page and the public page. *@
+@if (Model.Page.ListCounts.Total > 0)
+{
+    <div class="mt-listbar">
+        <partial name="_TabBar" model="Model.Tabs()" />
+        <partial name="_TableToolbar" model="Model.Toolbar(withSort: true)" />
+    </div>
+}
+
+@if (Model.Page.Items.Count > 0)
+{
+    <div class="mt-gallery">
+        @foreach (var item in Model.Page.Items)
+        {
+            <partial name="_CoverTile" model="@(new CoverTileModel(item, Model.List.Type, Model.Position, Model.Linked ? $"/Lists/{Model.List.Id}/Items/{item.Id}" : null, Model.MyStars.GetValueOrDefault(item.Id)))" />
+        }
+    </div>
+}
+
+<partial name="_Pagination" model="@(new PaginationModel
+{
+    Id = "itemsPagination",
+    Page = Model.Page.Page,
+    PageSize = ShelfService.PageSize,
+    TotalCount = Model.Page.TotalCount,
+    Query = Model.Query,
+})" />

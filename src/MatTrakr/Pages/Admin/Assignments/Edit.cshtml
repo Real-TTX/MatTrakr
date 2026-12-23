@@ -1,9 +1,9 @@
 @page "{id:long?}"
-@using MatTrakr.ViewComponents
 @model MatTrakr.Pages.Admin.Assignments.EditModel
 @{
     ViewData["Title"] = Model.IsNew ? "Neue Zuweisung" : "Zuweisung bearbeiten";
     ViewData["Width"] = "narrow";
+    ViewData["Crumbs"] = new List<Crumb> { new("Administration"), new("Zuweisungen", "/Admin/Assignments"), new(Model.IsNew ? "Neu" : "Bearbeiten") };
 }
 
 @if (!string.IsNullOrEmpty(Model.Error))
@@ -19,10 +19,15 @@
             <div class="mat-field">
                 <label asp-for="ListId" class="mat-label">Liste <span class="mat-req">*</span></label>
                 <select asp-for="ListId" class="mat-select">
-                    <option value="0">– Liste wählen –</option>
-                    @foreach (var list in Model.AllLists)
+                    <option value="0">Bitte wählen</option>
+                    @foreach (var owner in Model.AllLists.GroupBy(l => l.Owner?.DisplayName ?? "?"))
                     {
-                        <option value="@list.Id">@list.Owner?.Username / @list.Name (@list.Type)</option>
+                        <optgroup label="@owner.Key">
+                            @foreach (var list in owner)
+                            {
+                                <option value="@list.Id">@list.Name (@Ui.TypeName(list.Type))</option>
+                            }
+                        </optgroup>
                     }
                 </select>
             </div>
@@ -30,20 +35,21 @@
             <div class="mat-field">
                 <label asp-for="AssignedUserId" class="mat-label">Verwalter <span class="mat-req">*</span></label>
                 <select asp-for="AssignedUserId" class="mat-select">
-                    <option value="0">– Verwalter wählen –</option>
+                    <option value="0">Bitte wählen</option>
                     @foreach (var user in Model.Verwalter)
                     {
-                        <option value="@user.Id">@user.DisplayName (@user.Role)</option>
+                        <option value="@user.Id">@user.DisplayName (@Ui.RoleName(user.Role))</option>
                     }
                 </select>
-                <span class="mat-hint">Nur aktive Benutzer mit Rolle Verwalter oder Admin.</span>
+                <span class="mat-hint">Zur Wahl stehen aktive Verwalter und Administratoren.</span>
             </div>
 
             <partial name="_FormActionsBar" model="@(new FormActionsModel
             {
+                SaveText = Model.IsNew ? "Zuweisen" : "Speichern",
                 BackUrl = "/Admin/Assignments",
                 DeleteHandler = Model.IsNew ? null : "Delete",
-                DeleteConfirm = "Zuweisung wirklich löschen?",
+                DeleteConfirm = "Zuweisung löschen?",
             })" />
         </form>
 

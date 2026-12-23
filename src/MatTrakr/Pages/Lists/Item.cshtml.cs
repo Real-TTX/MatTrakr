@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -36,7 +37,31 @@ public class ItemModel : PageModel
     public bool CanEdit => Access >= ListAccess.Edit;
     public string DoneWord => List.Type == MediaType.Books ? "Gelesen" : "Gesehen";
     public string OpenWord => List.Type == MediaType.Books ? "Ungelesen" : "Ungesehen";
-    public string PartialWord => "Teilweise gesehen";
+
+    /// <summary>The author of a book, or the original title of a film or series; null when it is not known.</summary>
+    public string? Subtitle
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Item.MetadataJson)) return null;
+            try
+            {
+                using var meta = JsonDocument.Parse(Item.MetadataJson);
+                return meta.RootElement.ValueKind == JsonValueKind.Object
+                       && meta.RootElement.TryGetProperty("subtitle", out var value)
+                       && value.ValueKind == JsonValueKind.String
+                    ? value.GetString()
+                    : null;
+            }
+            catch (JsonException)
+            {
+                return null; // the extras are optional; the page works without them
+            }
+        }
+    }
+
+    /// <summary>The average of everybody's stars; null without a rating.</summary>
+    public double? AverageStars => Ratings.Count == 0 ? null : Ratings.Average(r => r.Stars);
 
     /// <summary>Series with a known season count → track watched seasons (auto status).</summary>
     public bool UsesSeasons => List.Type == MediaType.Series && Item.TotalSeasons is > 0;
@@ -88,6 +113,7 @@ public class ItemModel : PageModel
         }
 
         await _db.SaveChangesAsync();
+        TempData["Flash"] = stars == 0 ? "Bewertung entfernt." : "Bewertung gespeichert.";
         return Redirect($"/Lists/{listId}/Items/{itemId}");
     }
 
@@ -130,26 +156,24 @@ public class ItemModel : PageModel
             var target = MoveTargets.FirstOrDefault(t => t.Id == MoveToListId);
             if (target is null)
             {
-                Error = "Ungültige Zielliste (Typ muss übereinstimmen und du brauchst Bearbeitungsrechte).";
-                Status = Item.Status;
-                return Page();
+                return await ShowErrorAsync("In diese Liste kann der Eintrag nicht verschoben werden.");
             }
 
             var duplicate = await _db.ListItems.AnyAsync(i =>
                 i.ListId == target.Id && i.ExternalId == Item.ExternalId && i.ExternalId != null);
             if (duplicate)
             {
-                Error = $"„{Item.Title}“ ist in „{target.Name}“ bereits vorhanden.";
-                Status = Item.Status;
-                return Page();
+                return await ShowErrorAsync($"„{Item.Title}“ steht schon in „{target.Name}“.");
             }
 
             Item.ListId = target.Id;
             await _db.SaveChangesAsync();
+            TempData["Flash"] = $"Nach „{target.Name}“ verschoben.";
             return Redirect($"/Lists/{target.Id}");
         }
 
         await _db.SaveChangesAsync();
+        TempData["Flash"] = "Gespeichert.";
         return Redirect($"/Lists/{listId}");
     }
 
@@ -160,7 +184,16 @@ public class ItemModel : PageModel
 
         _db.ListItems.Remove(Item);
         await _db.SaveChangesAsync();
+        TempData["Flash"] = $"„{Item.Title}“ gelöscht.";
         return Redirect($"/Lists/{listId}");
+    }
+
+    /// <summary>The page again with a message; what was chosen stays chosen, the ratings stay visible.</summary>
+    private async Task<IActionResult> ShowErrorAsync(string message)
+    {
+        Error = message;
+        await LoadRatingsAsync(_currentUser.UserId!.Value, Item.Id);
+        return Page();
     }
 
     private async Task<IActionResult?> LoadAsync(long listId, long itemId, ListAccess required)

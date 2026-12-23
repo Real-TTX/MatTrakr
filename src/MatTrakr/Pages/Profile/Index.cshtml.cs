@@ -59,7 +59,7 @@ public class IndexModel : PageModel
         await _db.SaveChangesAsync();
 
         Load(user);
-        Success = "Einstellungen gespeichert.";
+        Success = "Gespeichert.";
         return Page();
     }
 
@@ -93,7 +93,7 @@ public class IndexModel : PageModel
     private void Load(User user)
     {
         Username = user.Username;
-        RoleName = user.Role.ToString();
+        RoleName = Ui.RoleName(user.Role);
         DisplayName = user.DisplayName;
         CardStatusPosition = user.CardStatusPosition;
     }

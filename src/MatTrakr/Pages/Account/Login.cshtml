@@ -5,36 +5,38 @@
     Layout = "_AuthLayout";
 }
 
-<h1 class="mt-auth-title">Anmelden</h1>
-<p class="mt-auth-sub">Melde dich an, um deine Listen zu verwalten.</p>
+<div class="mt-auth-head">
+    <h1>Anmelden</h1>
+    <p>@(Model.IdentityEnabled && Model.SignedOut ? "Du bist abgemeldet, hier und bei MatIdentity." : "Was schaust und liest du als Nächstes?")</p>
+</div>
 
 @if (Model.SsoError)
 {
-    <div id="login-sso-error" class="mat-alert mat-alert--danger" role="alert">@Ui.Icon("alert")<span>Die Anmeldung über MatIdentity ist fehlgeschlagen oder MatIdentity ist gerade nicht erreichbar. Versuche es erneut oder melde dich hier mit deinem lokalen Konto an.</span></div>
+    <div id="login-sso-error" class="mat-alert mat-alert--danger" role="alert">@Ui.Icon("alert")<span>MatIdentity antwortet gerade nicht. Versuch es noch einmal oder nimm dein lokales Konto.</span></div>
 }
 
 @if (Model.PendingLink is { } link)
 {
-    <div id="login-link" class="mat-alert mat-alert--info" role="status">@Ui.Icon("link")<span>Hier gibt es schon ein Konto mit dem Benutzernamen <strong>@link.Email</strong>. Melde dich einmal mit dessen Passwort an, um es mit MatIdentity zu verbinden. Danach kommst du über MatIdentity direkt in dieses Konto.</span></div>
-    <form method="post" asp-page-handler="CancelLink" id="login-link-cancel" class="mt-auth-sub">
+    <div id="login-link" class="mat-alert mat-alert--info" role="status">@Ui.Icon("link")<span>Hier gibt es schon ein Konto mit dem Benutzernamen <strong>@link.Email</strong>. Melde dich einmal mit dessen Passwort an, um es mit MatIdentity zu verbinden.</span></div>
+    <form method="post" asp-page-handler="CancelLink" id="login-link-cancel">
         <button type="submit" class="mat-btn mat-btn--ghost mat-btn--block">@Ui.Icon("x")<span>Nicht verbinden</span></button>
     </form>
 }
 else if (Model.LinkRequested)
 {
-    <div id="login-link-expired" class="mat-alert mat-alert--warning" role="status">@Ui.Icon("alert")<span>Die Verbindung mit MatIdentity ist abgelaufen. Melde dich erneut über MatIdentity an, um sie neu zu beginnen.</span></div>
+    <div id="login-link-expired" class="mat-alert mat-alert--warning" role="status">@Ui.Icon("alert")<span>Die Verbindung mit MatIdentity ist abgelaufen. Melde dich dort noch einmal an.</span></div>
 }
 
 @if (Model.IdentityEnabled)
 {
-    @if (Model.SignedOut)
-    {
-        <p class="mt-auth-sub">Du bist abgemeldet – hier und bei MatIdentity.</p>
-    }
-    <a id="login-sso" href="@Model.IdentitySignInUrl" class="mat-btn mat-btn--primary mat-btn--block">@Ui.Icon("login")<span>Mit MatIdentity anmelden</span></a>
+    <a id="login-sso" href="@Model.IdentitySignInUrl" class="mat-btn mat-btn--primary mat-btn--lg mat-btn--block">@Ui.Icon("login")<span>Mit MatIdentity anmelden</span></a>
     @if (!Model.ShowLocalForm)
     {
-        <p class="mt-auth-sub"><a href="@Model.LocalSignInUrl">Mit lokalem Konto anmelden</a></p>
+        <p class="mt-auth-alt"><a href="@Model.LocalSignInUrl">Mit lokalem Konto anmelden</a></p>
+    }
+    else
+    {
+        <div class="mat-divider mat-divider--text">oder mit lokalem Konto</div>
     }
 }
 
@@ -45,14 +47,14 @@ else if (Model.LinkRequested)
 
 @if (Model.ShowLocalForm)
 {
-<form method="post" class="mt-auth-form" id="login-form">
+<form method="post" class="mat-form" id="login-form">
     <input type="hidden" asp-for="ReturnUrl" value="@Model.ReturnUrl" />
 
     <div class="mat-field">
         <label asp-for="Username" class="mat-label">Benutzername</label>
         <div class="mat-input-icon">
             @Ui.Icon("user")
-            <input asp-for="Username" class="mat-input" autocomplete="username" autofocus />
+            <input asp-for="Username" class="mat-input" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus />
         </div>
         <span asp-validation-for="Username" class="mat-error"></span>
     </div>
@@ -71,6 +73,6 @@ else if (Model.LinkRequested)
         <span class="mat-check__text">Angemeldet bleiben</span>
     </label>
 
-    <button type="submit" class="mat-btn @(Model.IdentityEnabled ? "mat-btn--secondary" : "mat-btn--primary") mat-btn--block">@Ui.Icon("login")<span>Anmelden</span></button>
+    <button type="submit" class="mat-btn @(Model.IdentityEnabled ? "mat-btn--secondary" : "mat-btn--primary") mat-btn--lg mat-btn--block">@Ui.Icon("login")<span>Anmelden</span></button>
 </form>
 }

@@ -1,12 +1,14 @@
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
 @{
     // A page may set: Title (the page heading and the last crumb), Description (one line under the title),
-    // NoHeading (the page draws its own head) and Width ("narrow" or "wide").
+    // Crumbs (the path to the page, the page itself last), OwnHead (the page draws its own head and h1) and
+    // Width ("narrow" or "wide"). Section TopActions: the actions at the right end of the top bar.
     var title = ViewData["Title"] as string;
     var description = ViewData["Description"] as string;
-    var showHeading = ViewData["NoHeading"] is not true && !string.IsNullOrEmpty(title);
+    var crumbs = ViewData["Crumbs"] as IReadOnlyList<Crumb> ?? [new Crumb(title ?? "MatTrakr")];
+    var ownHead = ViewData["OwnHead"] is true;
     var width = ViewData["Width"] as string;
-    var version = Environment.GetEnvironmentVariable("MATTRAKR_VERSION") ?? "local";
+    var path = Context.Request.Path.Value ?? "/";
 }
 <!DOCTYPE html>
 <html lang="de" data-app="mattrakr" data-look="airy" @Ui.ToolkitTexts>
@@ -31,14 +33,36 @@
                 <button type="button" class="mat-burger" data-nav-toggle aria-label="Menü umschalten" aria-controls="mat-nav" aria-expanded="false">@Ui.Icon("menu")</button>
                 <nav class="mat-crumbs" aria-label="Brotkrumen">
                     <ol>
-                        <li><a href="/" aria-label="Startseite">@Ui.Icon("home")</a></li>
-                        <li aria-current="page">@(string.IsNullOrEmpty(title) ? "MatTrakr" : title)</li>
+                        @if (path != "/")
+                        {
+                            <li class="mt-crumb-home"><a href="/" aria-label="Start" title="Start">@Ui.Icon("home")</a></li>
+                        }
+                        @for (var i = 0; i < crumbs.Count; i++)
+                        {
+                            var crumb = crumbs[i];
+                            if (i == crumbs.Count - 1)
+                            {
+                                <li aria-current="page"><span>@crumb.Text</span></li>
+                            }
+                            else if (crumb.Url is not null)
+                            {
+                                <li><a href="@crumb.Url">@crumb.Text</a></li>
+                            }
+                            else
+                            {
+                                <li><span>@crumb.Text</span></li>
+                            }
+                        }
                     </ol>
                 </nav>
+                @if (IsSectionDefined("TopActions"))
+                {
+                    <div class="mat-topbar__actions">@await RenderSectionAsync("TopActions", required: false)</div>
+                }
             </header>
 
             <main class="mat-page @(width == "narrow" ? "mat-page--narrow" : width == "wide" ? "mat-page--wide" : "")" id="main">
-                @if (showHeading)
+                @if (!ownHead && !string.IsNullOrEmpty(title))
                 {
                     <div class="mat-page__head">
                         <div class="mat-page__title">
@@ -54,6 +78,11 @@
             </main>
         </div>
     </div>
+
+    @if (TempData["Flash"] is string flash)
+    {
+        <div data-toast="@flash" data-tone="success" hidden></div>
+    }
 
     <script src="~/matui/matui.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

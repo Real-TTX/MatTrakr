@@ -1,16 +1,14 @@
 @page "/Lists/{listId:long}/Items/{itemId:long}"
-@using MatTrakr.Data
-@using MatTrakr.ViewComponents
 @model MatTrakr.Pages.Lists.ItemModel
 @{
-    ViewData["Title"] = Model.Item.Title;
-    var meta = string.IsNullOrEmpty(Model.Item.MetadataJson)
-        ? null
-        : System.Text.Json.JsonDocument.Parse(Model.Item.MetadataJson);
-    string? subtitle = null;
-    if (meta is not null && meta.RootElement.TryGetProperty("subtitle", out var st))
-        subtitle = st.GetString();
-    var badge = StatusDisplay.Badge(Model.Item, Model.List.Type);
+    var item = Model.Item;
+    var type = Model.List.Type;
+    var (badgeKey, _, badgeText) = StatusDisplay.Badge(item, type);
+    var others = Model.Ratings.Where(r => !r.IsMine).ToList();
+    var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+    ViewData["Title"] = item.Title;
+    ViewData["OwnHead"] = true;
+    ViewData["Crumbs"] = new List<Crumb> { new(Model.List.Name, $"/Lists/{Model.List.Id}"), new(item.Title) };
 }
 
 @if (!string.IsNullOrEmpty(Model.Error))
@@ -18,203 +16,187 @@
     <div class="mat-alert mat-alert--danger" role="alert">@Ui.Icon("alert")<span>@Model.Error</span></div>
 }
 
-<div class="mat-card">
-    <div class="mat-card__body">
-        <div class="mt-item-layout">
-            <div>
-                @if (!string.IsNullOrEmpty(Model.Item.CoverUrl))
+<section class="mat-card mt-hero mt-tint--@Ui.Tint(item.Title)">
+    <div class="mt-hero__backdrop" aria-hidden="true">
+        @if (!string.IsNullOrWhiteSpace(item.CoverUrl))
+        {
+            <img src="@item.CoverUrl" alt="" referrerpolicy="no-referrer" data-cover />
+        }
+    </div>
+    <div class="mt-hero__inner">
+        <partial name="_Cover" model="@(new CoverModel(item.Title, item.CoverUrl, type, "mt-hero__cover", Lazy: false))" />
+        <div class="mt-hero__text">
+            <p class="mt-hero__kind">@Ui.Icon(Ui.TypeIcon(type))<span>@Ui.TypeOne(type)</span></p>
+            <h1>@item.Title</h1>
+            @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+            {
+                <p class="mt-hero__by">@(type == MediaType.Books ? "von" : "Original:") @Model.Subtitle</p>
+            }
+            <ul class="mt-facts">
+                <li><span class="mat-pill @StatusDisplay.PillClass(badgeKey)">@badgeText</span></li>
+                @if (item.Year is { } year)
                 {
-                    <img src="@Model.Item.CoverUrl" alt="@Model.Item.Title" class="mt-detail-cover" />
+                    <li>@Ui.Icon("calendar")<span class="mat-sr-only">Jahr: </span>@year</li>
                 }
-                else
+                @if (Model.UsesSeasons)
                 {
-                    <div class="mt-detail-cover mt-cover-ph">@Ui.Icon("image")</div>
+                    <li>@Ui.Icon("layers")@item.TotalSeasons @(item.TotalSeasons == 1 ? "Staffel" : "Staffeln")</li>
                 }
-            </div>
-            <div class="mt-item-main">
-                <dl class="mat-kv mat-mb-5">
-                    <dt>Titel</dt>
-                    <dd>@Model.Item.Title</dd>
-
-                    @if (!string.IsNullOrEmpty(subtitle))
-                    {
-                        <dt>@(Model.List.Type == MediaType.Books ? "Autor" : "Originaltitel")</dt>
-                        <dd>@subtitle</dd>
-                    }
-                    @if (Model.Item.Year is not null)
-                    {
-                        <dt>Jahr</dt>
-                        <dd>@Model.Item.Year</dd>
-                    }
-                    @if (Model.List.Type == MediaType.Series && Model.Item.TotalSeasons is > 0)
-                    {
-                        <dt>Staffeln</dt>
-                        <dd>@Model.Item.WatchedSeasons von @Model.Item.TotalSeasons gesehen</dd>
-                    }
-                    @if (!string.IsNullOrEmpty(Model.Item.Overview))
-                    {
-                        <dt>Beschreibung</dt>
-                        <dd>@Model.Item.Overview</dd>
-                    }
-                    <dt>Quelle</dt>
-                    <dd>@Model.Item.Source</dd>
-                </dl>
-
-                @if (Model.CanEdit)
+                @if (Model.AverageStars is { } average)
                 {
-                    <form method="post" class="mat-form">
-                        <div class="mt-field-block mat-form">
-                            @* 1. Status shortcuts — always, incl. Abgebrochen *@
-                            <div class="mat-field">
-                                <span class="mat-label">Status</span>
-                                <div class="status-toggle" data-status-toggle>
-                                    <div>
-                                        <input type="radio" class="mt-toggle-input" name="Status" value="@ItemStatus.Open"
-                                               id="st_open" autocomplete="off" checked="@(Model.Status == ItemStatus.Open)" />
-                                        <label class="mt-toggle" for="st_open">@Ui.Icon("eye-off")<span>@Model.OpenWord</span></label>
-                                    </div>
-                                    @if (Model.List.Type == MediaType.Series)
-                                    {
-                                        <div>
-                                            <input type="radio" class="mt-toggle-input" name="Status" value="@ItemStatus.Partial"
-                                                   id="st_partial" autocomplete="off" checked="@(Model.Status == ItemStatus.Partial)" />
-                                            <label class="mt-toggle" for="st_partial">@Ui.Icon("clock")<span>@Model.PartialWord</span></label>
-                                        </div>
-                                    }
-                                    <div>
-                                        <input type="radio" class="mt-toggle-input" name="Status" value="@ItemStatus.Done"
-                                               id="st_done" autocomplete="off" checked="@(Model.Status == ItemStatus.Done)" />
-                                        <label class="mt-toggle" for="st_done">@Ui.Icon("check-circle")<span>@Model.DoneWord</span></label>
-                                    </div>
-                                    <div class="status-toggle__full">
-                                        <input type="radio" class="mt-toggle-input" name="Status" value="@ItemStatus.Abandoned"
-                                               id="st_abandon" autocomplete="off" checked="@(Model.Status == ItemStatus.Abandoned)" />
-                                        <label class="mt-toggle mt-toggle--danger" for="st_abandon">@Ui.Icon("x-circle")<span>Abgebrochen</span></label>
-                                    </div>
-                                </div>
-                            </div>
+                    <li>@Ui.Icon("star", "mt-gold")@average.ToString("0.0", german) <span class="mt-facts__muted">(@Model.Ratings.Count)</span></li>
+                }
+            </ul>
+            @if (!string.IsNullOrWhiteSpace(item.Overview))
+            {
+                <div class="mt-fold" data-fold>
+                    <p class="mt-fold__text">@item.Overview</p>
+                    <button type="button" class="mt-fold__more" data-fold-toggle aria-expanded="false" hidden>Mehr lesen</button>
+                </div>
+            }
+        </div>
+    </div>
+</section>
 
-                            @* 2. Season picker — series with a known season count *@
-                            @if (Model.UsesSeasons)
+<div class="mt-itemcols">
+    <section class="mat-card" aria-labelledby="progress-title">
+        <div class="mat-card__head">@Ui.Icon("list-checks")<h2 class="mat-card__title" id="progress-title">Mein Stand</h2></div>
+        <div class="mat-card__body">
+            @if (Model.CanEdit)
+            {
+                <form method="post" class="mat-form">
+                    <fieldset class="mat-field mt-plain" data-status-toggle>
+                        <legend class="mat-sr-only">Status</legend>
+                        <div class="mt-seg">
+                            <input type="radio" class="mt-toggle-input" name="Status" value="@ItemStatus.Open" id="st_open" autocomplete="off" checked="@(Model.Status == ItemStatus.Open)" />
+                            <label class="mt-seg__btn" for="st_open">@Ui.Icon("circle")<span>@Model.OpenWord</span></label>
+                            @if (type == MediaType.Series || Model.Status == ItemStatus.Partial)
                             {
-                                var total = Model.Item.TotalSeasons!.Value;
-                                <div class="mat-field">
-                                    <span class="mat-label">Gesehene Staffeln</span>
-                                    <div class="season-picker" data-season-picker data-status-sync>
-                                        <div class="season-picker-actions">
-                                            <button type="button" class="mt-toggle" data-season-set="all">@Ui.Icon("check-square")<span>Alle</span></button>
-                                            <button type="button" class="mt-toggle" data-season-set="half">@Ui.Icon("clock")<span>Teilweise</span></button>
-                                            <button type="button" class="mt-toggle" data-season-set="none">@Ui.Icon("x")<span>Keine</span></button>
-                                        </div>
-                                        <div class="season-checks">
-                                            @for (var n = 1; n <= total; n++)
-                                            {
-                                                <div>
-                                                    <input class="mt-toggle-input" type="checkbox" name="Seasons" value="@n"
-                                                           id="season_@n" autocomplete="off" checked="@Model.Seasons.Contains(n)" />
-                                                    <label class="mt-toggle" for="season_@n">@Ui.Icon("tv")<span>Staffel @n</span></label>
-                                                </div>
-                                            }
-                                        </div>
-                                    </div>
-                                </div>
+                                <input type="radio" class="mt-toggle-input" name="Status" value="@ItemStatus.Partial" id="st_partial" autocomplete="off" checked="@(Model.Status == ItemStatus.Partial)" />
+                                <label class="mt-seg__btn" for="st_partial">@Ui.Icon("clock")<span>Teilweise</span></label>
                             }
+                            <input type="radio" class="mt-toggle-input" name="Status" value="@ItemStatus.Done" id="st_done" autocomplete="off" checked="@(Model.Status == ItemStatus.Done)" />
+                            <label class="mt-seg__btn mt-seg__btn--done" for="st_done">@Ui.Icon("check-circle")<span>@Model.DoneWord</span></label>
+                            <input type="radio" class="mt-toggle-input" name="Status" value="@ItemStatus.Abandoned" id="st_abandon" autocomplete="off" checked="@(Model.Status == ItemStatus.Abandoned)" />
+                            <label class="mt-seg__btn mt-seg__btn--quit" for="st_abandon">@Ui.Icon("x-circle")<span>Abgebrochen</span></label>
+                        </div>
+                    </fieldset>
 
-                            <hr />
+                    @if (Model.UsesSeasons)
+                    {
+                        var total = item.TotalSeasons!.Value;
+                        <fieldset class="mat-field mt-plain" data-season-picker data-status-sync>
+                            <legend class="mat-sr-only">Gesehene Staffeln</legend>
+                            <div class="mt-seasons__head">
+                                <span class="mat-label" aria-hidden="true">Gesehene Staffeln</span>
+                                <span class="mat-muted" data-season-count>@Model.Seasons.Count von @total</span>
+                                <span class="mt-seasons__quick">
+                                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-season-set="all">Alle</button>
+                                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-season-set="none">Keine</button>
+                                </span>
+                            </div>
+                            <div class="mt-seasons">
+                                @for (var n = 1; n <= total; n++)
+                                {
+                                    <span>
+                                        <input class="mt-toggle-input" type="checkbox" name="Seasons" value="@n" id="season_@n" autocomplete="off" checked="@Model.Seasons.Contains(n)" />
+                                        <label class="mt-season" for="season_@n"><span class="mat-sr-only">Staffel </span>@n</label>
+                                    </span>
+                                }
+                            </div>
+                        </fieldset>
+                    }
 
-                            @* 3. Verschieben nach *@
+                    @if (Model.MoveTargets.Count > 0)
+                    {
+                        <details class="mt-quiet" open="@(Model.MoveToListId != 0)">
+                            <summary>@Ui.Icon("chevron-right")<span>In eine andere Liste verschieben</span></summary>
                             <div class="mat-field">
                                 <label asp-for="MoveToListId" class="mat-label">Verschieben nach</label>
                                 <select asp-for="MoveToListId" class="mat-select">
-                                    <option value="0">– nicht verschieben –</option>
+                                    <option value="0">Nicht verschieben</option>
                                     @foreach (var target in Model.MoveTargets)
                                     {
                                         <option value="@target.Id">@target.Name</option>
                                     }
                                 </select>
-                                <span class="mat-hint">Nur Listen vom Typ @Model.List.Type.</span>
                             </div>
-                        </div>
+                        </details>
+                    }
 
-                        @* 4. Save, Back … Delete *@
-                        <partial name="_FormActionsBar" model="@(new FormActionsModel
-                        {
-                            BackUrl = $"/Lists/{Model.List.Id}",
-                            DeleteHandler = "Delete",
-                            DeleteConfirm = $"„{Model.Item.Title}“ wirklich löschen?",
-                        })" />
-                    </form>
-
-                    <partial name="_DeleteForm" model="@(new FormActionsModel
+                    <partial name="_FormActionsBar" model="@(new FormActionsModel
                     {
+                        BackUrl = $"/Lists/{Model.List.Id}",
                         DeleteHandler = "Delete",
+                        DeleteConfirm = $"„{item.Title}“ aus der Liste löschen?",
                     })" />
-                }
-                else
-                {
-                    <p><span class="mat-pill @StatusDisplay.PillClass(badge.Key)">@badge.Text</span></p>
+                </form>
+                <partial name="_DeleteForm" model="@(new FormActionsModel { DeleteHandler = "Delete" })" />
+            }
+            else
+            {
+                <div class="mat-form">
+                    <p><span class="mat-pill @StatusDisplay.PillClass(badgeKey)">@badgeText</span></p>
+                    @if (Model.UsesSeasons)
+                    {
+                        <ul class="mt-seasons" aria-label="Staffeln">
+                            @for (var n = 1; n <= item.TotalSeasons; n++)
+                            {
+                                var seen = Model.Seasons.Contains(n);
+                                <li class="mt-season @(seen ? "is-seen" : "")"><span class="mat-sr-only">Staffel </span>@n<span class="mat-sr-only">@(seen ? " gesehen" : " offen")</span></li>
+                            }
+                        </ul>
+                    }
+                    <p class="mat-muted">Diese Liste gehört jemand anderem. Bewerten kannst du trotzdem.</p>
                     <div class="mat-actions">
-                        <a href="/Lists/@Model.List.Id" class="mat-btn mat-btn--secondary">@Ui.Icon("arrow-left")<span>Zurück</span></a>
+                        <a href="/Lists/@Model.List.Id" class="mat-btn mat-btn--secondary">@Ui.Icon("back")<span>Zurück</span></a>
                     </div>
-                }
-            </div>
+                </div>
+            }
         </div>
-    </div>
-</div>
+    </section>
 
-@* Personal ratings — everyone with access can rate and see the others' ratings *@
-<div class="mat-card">
-    <div class="mat-card__head">@Ui.Icon("star")<span class="mat-card__title">Bewertungen</span></div>
-    <div class="mat-card__body mat-form">
-        <form method="post" asp-page-handler="Rate" asp-route-listId="@Model.List.Id" asp-route-itemId="@Model.Item.Id" class="mat-form">
-            <div class="mat-field">
-                <span class="mat-label">Meine Bewertung</span>
-                <div class="star-rating" data-star-rating>
-                    <input type="hidden" asp-for="MyStars" />
+    @* Personal ratings: everyone with access can rate and see the others' ratings. *@
+    <section class="mat-card" aria-labelledby="rating-title">
+        <div class="mat-card__head">@Ui.Icon("star")<h2 class="mat-card__title" id="rating-title">Bewertung</h2></div>
+        <div class="mat-card__body mat-form">
+            <form method="post" asp-page-handler="Rate" asp-route-listId="@Model.List.Id" asp-route-itemId="@item.Id" class="mat-form">
+                <fieldset class="mat-field mat-fieldset mat-rating mat-rating--lg mt-rate" data-rating data-clearable>
+                    <legend class="mat-legend">Meine Sterne</legend>
                     @for (var s = 1; s <= 5; s++)
                     {
-                        <button type="button" class="star-btn @(s <= Model.MyStars ? "is-on" : null)" data-star="@s"
-                                aria-label="@s Sterne" title="@s Sterne">@Ui.Icon("star")</button>
+                        <input class="mat-rating__input" type="radio" id="stars_@s" name="MyStars" value="@s" checked="@(Model.MyStars == s)" />
+                        <label class="mat-rating__label" for="stars_@s">@s @(s == 1 ? "Stern" : "Sterne")</label>
                     }
-                    <button type="button" class="star-clear" data-star="0" title="Bewertung entfernen" aria-label="Bewertung entfernen">@Ui.Icon("x")</button>
+                </fieldset>
+                <div class="mat-field">
+                    <label asp-for="MyComment" class="mat-label">Notiz dazu</label>
+                    <textarea asp-for="MyComment" class="mat-textarea" rows="2" maxlength="1000" placeholder="Anfang zäh, Ende top"></textarea>
                 </div>
-            </div>
-            <div class="mat-field">
-                <label asp-for="MyComment" class="mat-label mat-sr-only">Kommentar</label>
-                <textarea asp-for="MyComment" class="mat-textarea" rows="2" maxlength="1000"
-                          placeholder="Optionaler Kommentar (z.B. „Anfang zäh, Ende top“)"></textarea>
-            </div>
-            <div class="mat-actions">
-                <button type="submit" class="mat-btn mat-btn--primary mat-btn--sm">@Ui.Icon("check")<span>Bewertung speichern</span></button>
-            </div>
-        </form>
+                <div class="mat-actions">
+                    <button type="submit" class="mat-btn mat-btn--secondary">@Ui.Icon("check")<span>Bewertung speichern</span></button>
+                </div>
+            </form>
 
-        @{
-            var others = Model.Ratings.Where(r => !r.IsMine).ToList();
-        }
-        @if (others.Count > 0)
-        {
-            <hr />
-            <div class="ratings-list">
-                @foreach (var r in others)
-                {
-                    <div class="rating-row">
-                        <div class="rating-head">
-                            <span class="rating-name">@Ui.Icon("user-circle") @r.Name</span>
-                            <span class="star-static" title="@r.Stars/5">
-                                @for (var s = 1; s <= 5; s++)
+            @if (others.Count > 0)
+            {
+                <div class="mt-ratings">
+                    <h3 class="mt-ratings__title">Das sagen die anderen</h3>
+                    @foreach (var r in others)
+                    {
+                        <div class="mt-rating">
+                            <span class="mat-avatar mat-avatar--sm" aria-hidden="true">@Ui.Initials(r.Name)</span>
+                            <div class="mt-rating__main">
+                                <div class="mt-rating__head"><strong>@r.Name</strong><partial name="_Stars" model="r.Stars" /></div>
+                                @if (!string.IsNullOrWhiteSpace(r.Comment))
                                 {
-                                    @Ui.Icon("star", s <= r.Stars ? null : "is-off")
+                                    <p>@r.Comment</p>
                                 }
-                            </span>
+                            </div>
                         </div>
-                        @if (!string.IsNullOrWhiteSpace(r.Comment))
-                        {
-                            <div class="rating-comment">@r.Comment</div>
-                        }
-                    </div>
-                }
-            </div>
-        }
-    </div>
+                    }
+                </div>
+            }
+        </div>
+    </section>
 </div>

@@ -10,15 +10,17 @@ namespace MatTrakr.Pages.Lists;
 public class ManageModel : PageModel
 {
     private readonly AppDbContext _db;
+    private readonly ShelfService _shelf;
     private readonly ICurrentUser _currentUser;
 
-    public ManageModel(AppDbContext db, ICurrentUser currentUser)
+    public ManageModel(AppDbContext db, ShelfService shelf, ICurrentUser currentUser)
     {
         _db = db;
+        _shelf = shelf;
         _currentUser = currentUser;
     }
 
-    public record Row(TrackList List, int Total, int Done);
+    public record Row(TrackList List, StatusCounts Counts);
 
     public List<Row> Rows { get; set; } = new();
     public string? Q { get; set; }
@@ -112,18 +114,7 @@ public class ManageModel : PageModel
         };
 
         var lists = await query.ToListAsync();
-        var ids = lists.Select(l => l.Id).ToList();
-
-        var counts = await _db.ListItems
-            .Where(i => ids.Contains(i.ListId))
-            .GroupBy(i => i.ListId)
-            .Select(g => new { ListId = g.Key, Total = g.Count(), Done = g.Count(i => i.Status == ItemStatus.Done) })
-            .ToDictionaryAsync(x => x.ListId);
-
-        Rows = lists.Select(l =>
-        {
-            counts.TryGetValue(l.Id, out var c);
-            return new Row(l, c?.Total ?? 0, c?.Done ?? 0);
-        }).ToList();
+        var counts = await _shelf.GetCountsAsync(lists.Select(l => l.Id).ToList());
+        Rows = lists.Select(l => new Row(l, counts.GetValueOrDefault(l.Id, StatusCounts.Empty))).ToList();
     }
 }

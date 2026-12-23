@@ -13,16 +13,25 @@
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
     <partial name="_PwaHead" />
 </head>
-<body>
+<body class="mt-auth-body">
     <a class="mat-skip" href="#main">Zum Inhalt springen</a>
     @Ui.Sprite(Env.WebRootPath)
+    <div class="mt-auth-theme"><partial name="_ThemeSwitch" /></div>
     <main class="mat-auth" id="main">
-        <div class="mat-auth__card">
-            <div class="mat-auth__brand">
-                <span class="mat-logo mat-logo--lg" aria-hidden="true">@Ui.Logo</span>
-                <span class="mat-nav__name">MatTrakr</span>
+        <div class="mt-auth">
+            @* a small shelf of drawn covers behind the card: decoration only *@
+            <div class="mt-auth__shelf" aria-hidden="true">
+                <span class="mt-cover mt-tint--4"><span class="mt-cover__drawn">@Ui.Icon("book")</span></span>
+                <span class="mt-cover mt-tint--7"><span class="mt-cover__drawn">@Ui.Icon("film")</span></span>
+                <span class="mt-cover mt-tint--1"><span class="mt-cover__drawn">@Ui.Icon("tv")</span></span>
             </div>
-            @RenderBody()
+            <div class="mat-auth__card">
+                <div class="mat-auth__brand">
+                    <span class="mat-logo mat-logo--lg" aria-hidden="true">@Ui.Logo</span>
+                    <span class="mt-wordmark">Mat<strong>Trakr</strong></span>
+                </div>
+                @RenderBody()
+            </div>
         </div>
     </main>
     <script src="~/matui/matui.js" asp-append-version="true"></script>

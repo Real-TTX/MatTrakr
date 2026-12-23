@@ -1,8 +1,10 @@
 @page "/Lists/{id:long}/Share"
-@using MatTrakr.Data
 @model MatTrakr.Pages.Lists.ShareModel
 @{
-    ViewData["Title"] = $"„{Model.List.Name}“ teilen";
+    var id = Model.List.Id;
+    ViewData["Title"] = "Liste teilen";
+    ViewData["Description"] = $"„{Model.List.Name}“ mit anderen ansehen oder gemeinsam pflegen";
+    ViewData["Crumbs"] = new List<Crumb> { new(Model.List.Name, $"/Lists/{id}"), new("Teilen") };
 }
 
 @if (!string.IsNullOrEmpty(Model.Error))
@@ -10,52 +12,40 @@
     <div class="mat-alert mat-alert--danger" role="alert">@Ui.Icon("alert")<span>@Model.Error</span></div>
 }
 
-<div class="mat-cols">
-    <div class="mat-col-12 mat-col-lg-6">
-        <div class="mat-card">
-            <div class="mat-card__head">@Ui.Icon("users")<span class="mat-card__title">Mit Benutzern teilen</span></div>
-            <div class="mat-card__body mat-form">
-                @if (Model.UserShares.Count > 0)
-                {
-                    <div class="mat-table-wrap">
-                        <table class="mat-table">
-                            <thead>
-                                <tr><th>Benutzer</th><th>Berechtigung</th><th><span class="mat-sr-only">Aktion</span></th></tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var share in Model.UserShares)
-                                {
-                                    <tr>
-                                        <td data-label="Benutzer">@share.SharedWithUser?.DisplayName</td>
-                                        <td data-label="Berechtigung">
-                                            <span class="mat-pill @(share.Permission == SharePermission.Edit ? "mat-pill--warn" : "mat-pill--plain")">
-                                                @(share.Permission == SharePermission.Edit ? "Bearbeiten" : "Nur Lesen")
-                                            </span>
-                                        </td>
-                                        <td class="mat-table__cell-actions">
-                                            <form method="post" asp-page-handler="RemoveUser" asp-route-id="@Model.List.Id" asp-route-shareId="@share.Id"
-                                                  data-confirm="Freigabe wirklich entfernen?" data-confirm-ok="Entfernen">
-                                                <button type="submit" class="mat-btn mat-btn--danger mat-btn--icon mat-btn--sm" aria-label="Entfernen">@Ui.Icon("x")</button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                }
-                else
-                {
-                    <p class="mat-muted">Noch mit niemandem geteilt.</p>
-                }
+<div class="mt-cards2">
+    <section class="mat-card" aria-labelledby="share-people">
+        <div class="mat-card__head">@Ui.Icon("users")<h2 class="mat-card__title" id="share-people">Personen</h2></div>
+        <div class="mat-card__body mat-form">
+            @if (Model.UserShares.Count > 0)
+            {
+                <ul class="mt-people">
+                    @foreach (var share in Model.UserShares)
+                    {
+                        var name = share.SharedWithUser?.DisplayName ?? "?";
+                        <li>
+                            <span class="mat-avatar" aria-hidden="true">@Ui.Initials(name)</span>
+                            <span class="mt-people__text"><strong>@name</strong><small>@(share.Permission == SharePermission.Edit ? "Darf bearbeiten" : "Nur Lesen")</small></span>
+                            <form method="post" asp-page-handler="RemoveUser" asp-route-id="@id" asp-route-shareId="@share.Id"
+                                  data-confirm="@name den Zugriff nehmen?" data-confirm-ok="Entfernen">
+                                <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" aria-label="@name entfernen" title="Entfernen">@Ui.Icon("x")</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="mt-inline">@Ui.Icon("lock")<span>Bisher siehst nur du diese Liste.</span></p>
+            }
 
-                @if (Model.ShareCandidates.Count > 0)
-                {
-                    <form method="post" asp-page-handler="AddUser" asp-route-id="@Model.List.Id" class="mat-form">
+            @if (Model.ShareCandidates.Count > 0)
+            {
+                <form method="post" asp-page-handler="AddUser" asp-route-id="@id" class="mat-form mt-sharepick">
+                    <div class="mat-form__grid">
                         <div class="mat-field">
-                            <label asp-for="ShareWithUserId" class="mat-label">Benutzer</label>
+                            <label asp-for="ShareWithUserId" class="mat-label">Person</label>
                             <select asp-for="ShareWithUserId" class="mat-select">
-                                <option value="0">– wählen –</option>
+                                <option value="0">Bitte wählen</option>
                                 @foreach (var user in Model.ShareCandidates)
                                 {
                                     <option value="@user.Id">@user.DisplayName</option>
@@ -63,57 +53,65 @@
                             </select>
                         </div>
                         <div class="mat-field">
-                            <label asp-for="Permission" class="mat-label">Berechtigung</label>
+                            <label asp-for="Permission" class="mat-label">Darf</label>
                             <select asp-for="Permission" class="mat-select">
                                 <option value="@SharePermission.ReadOnly">Nur Lesen</option>
                                 <option value="@SharePermission.Edit">Bearbeiten</option>
                             </select>
                         </div>
-                        <div class="mat-actions">
-                            <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("plus")<span>Teilen</span></button>
-                        </div>
-                    </form>
-                }
-                else
-                {
-                    <p class="mat-muted">Keine weiteren Benutzer verfügbar.</p>
-                }
-            </div>
+                    </div>
+                    <div class="mat-actions">
+                        <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("plus")<span>Teilen</span></button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <p class="mat-muted">@(Model.UserShares.Count > 0 ? "Die Liste ist mit allen geteilt." : "Es gibt noch keine anderen Benutzer.")</p>
+            }
         </div>
-    </div>
+    </section>
 
-    <div class="mat-col-12 mat-col-lg-6">
-        <div class="mat-card">
-            <div class="mat-card__head">@Ui.Icon("link")<span class="mat-card__title">Öffentlicher Link</span></div>
-            <div class="mat-card__body mat-form">
-                <p class="mat-muted">Jeder mit diesem Link kann die Liste ansehen (nur lesen) – auch ohne Anmeldung.</p>
+    <section class="mat-card" aria-labelledby="share-link">
+        <div class="mat-card__head">
+            @Ui.Icon("link")<h2 class="mat-card__title" id="share-link">Öffentlicher Link</h2>
+            @if (Model.PublicShare is not null)
+            {
+                <span class="mat-pill mat-pill--ok mt-push-end">Aktiv</span>
+            }
+        </div>
+        <div class="mat-card__body mat-form">
+            <p class="mat-muted">Wer den Link hat, sieht die Liste ohne Anmeldung und kann nichts ändern.</p>
 
-                @if (Model.PublicShare is not null)
-                {
-                    var url = $"{Request.Scheme}://{Request.Host}/Shared/{Model.PublicShare.Token}";
+            @if (Model.PublicShare is not null)
+            {
+                var url = $"{Request.Scheme}://{Request.Host}/Shared/{Model.PublicShare.Token}";
+                <div class="mat-field">
+                    <label class="mat-label" for="publicLinkInput">Link</label>
                     <div class="mat-input-group">
                         <input type="text" class="mat-input" value="@url" readonly id="publicLinkInput" />
-                        <button type="button" class="mat-btn mat-btn--secondary" data-copy="#publicLinkInput" aria-label="Kopieren">@Ui.Icon("copy")</button>
+                        <button type="button" class="mat-btn mat-btn--secondary" data-copy="#publicLinkInput">@Ui.Icon("copy")<span>Kopieren</span></button>
                     </div>
-                    <form method="post" asp-page-handler="RevokeLink" asp-route-id="@Model.List.Id" data-confirm="Öffentlichen Link wirklich widerrufen?" data-confirm-ok="Widerrufen">
-                        <div class="mat-actions">
-                            <button type="submit" class="mat-btn mat-btn--danger">@Ui.Icon("x-circle")<span>Link widerrufen</span></button>
-                        </div>
-                    </form>
-                }
-                else
-                {
-                    <form method="post" asp-page-handler="CreateLink" asp-route-id="@Model.List.Id">
-                        <div class="mat-actions">
-                            <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("link")<span>Link erstellen</span></button>
-                        </div>
-                    </form>
-                }
-            </div>
+                </div>
+                <form method="post" asp-page-handler="RevokeLink" asp-route-id="@id" data-confirm="Der Link funktioniert dann nicht mehr." data-confirm-ok="Link löschen">
+                    <div class="mat-actions">
+                        <a href="@url" target="_blank" rel="noopener" class="mat-btn mat-btn--secondary">@Ui.Icon("external")<span>Ansehen</span></a>
+                        <button type="submit" class="mat-btn mat-btn--ghost mt-danger">@Ui.Icon("trash")<span>Link löschen</span></button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="CreateLink" asp-route-id="@id">
+                    <div class="mat-actions">
+                        <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("link")<span>Link erstellen</span></button>
+                    </div>
+                </form>
+            }
         </div>
-    </div>
+    </section>
 </div>
 
 <div class="mat-actions">
-    <a href="/Lists/@Model.List.Id" class="mat-btn mat-btn--secondary">@Ui.Icon("arrow-left")<span>Zurück zur Liste</span></a>
+    <a href="/Lists/@id" class="mat-btn mat-btn--secondary">@Ui.Icon("back")<span>Zurück zur Liste</span></a>
 </div>

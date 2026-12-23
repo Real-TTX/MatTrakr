@@ -1,0 +1,20 @@
+@model SidebarList
+@{
+    var path = ViewContext.HttpContext.Request.Path.Value ?? "/";
+    var href = $"/Lists/{Model.List.Id}";
+    var on = path.Equals(href, StringComparison.OrdinalIgnoreCase) || path.StartsWith(href + "/", StringComparison.OrdinalIgnoreCase)
+        || path.Equals($"/Lists/Edit/{Model.List.Id}", StringComparison.OrdinalIgnoreCase);
+}
+<li>
+    <a class="mat-nav__item @(on ? "is-active" : "")" href="@href" aria-current="@(on ? "page" : null)">
+        @Ui.Icon(Ui.TypeIcon(Model.List.Type))<span class="mt-nav-name">@Model.List.Name</span>
+        @if (Model.Access == ListAccess.ReadOnly)
+        {
+            <span class="mt-nav-mark" title="Nur Lesen">@Ui.Icon("eye")<span class="mat-sr-only">Nur Lesen</span></span>
+        }
+        @if (Model.Open > 0)
+        {
+            <span class="mat-nav__badge mat-nav__badge--plain" title="@Model.Open offen">@Ui.Badge(Model.Open)<span class="mat-sr-only"> offen</span></span>
+        }
+    </a>
+</li>
