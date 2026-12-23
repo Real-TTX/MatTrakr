@@ -5,7 +5,6 @@
     var bottom = Model.Position == CardStatusPosition.Below;
     var seasons = item.TotalSeasons is > 0 ? item.TotalSeasons.Value : 0;
     var showBar = seasons > 0 && item.Status is ItemStatus.Partial or ItemStatus.Abandoned && item.WatchedSeasons > 0;
-    var tag = Model.Href is null ? "div" : "a";
 }
 @functions {
     /// <summary>What the small mark says beside its icon; at the bottom edge there is room for the word.</summary>
