@@ -66,7 +66,7 @@
         <div class="mat-card__body">
             @if (Model.CanEdit)
             {
-                <form method="post" class="mat-form" data-together="WithProgress" data-unsaved="@(Model.WithProgress ? "true" : null)">
+                <form method="post" class="mat-form" data-together="WithProgress" data-unsaved="@(Model.WithProgress ? "true" : "false")">
                     <fieldset class="mat-field mt-plain" data-status-toggle>
                         <legend class="mat-sr-only">Status</legend>
                         <div class="mt-seg">
@@ -162,7 +162,7 @@
     <section class="mat-card" aria-labelledby="rating-title">
         <div class="mat-card__head">@Ui.Icon("star")<h2 class="mat-card__title" id="rating-title">Bewertung</h2></div>
         <div class="mat-card__body mat-form">
-            <form method="post" asp-page-handler="Rate" asp-route-listId="@Model.List.Id" asp-route-itemId="@item.Id" class="mat-form" data-together="WithRating" data-unsaved="@(Model.WithRating ? "true" : null)">
+            <form method="post" asp-page-handler="Rate" asp-route-listId="@Model.List.Id" asp-route-itemId="@item.Id" class="mat-form" data-together="WithRating" data-unsaved="@(Model.WithRating ? "true" : "false")">
                 @if (Model.RatingError is not null)
                 {
                     <div class="mat-alert mat-alert--danger" role="alert" tabindex="-1" data-focus>@Ui.Icon("alert")<span>@Model.RatingError</span></div>

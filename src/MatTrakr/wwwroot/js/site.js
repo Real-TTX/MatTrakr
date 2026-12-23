@@ -39,7 +39,7 @@ document.querySelectorAll(".mt-filters").forEach(function (row) {
         return "defaultValue" in field && field.value !== field.defaultValue;
     }
     function unsaved(form) {
-        return form.hasAttribute("data-unsaved") || Array.prototype.some.call(form.elements, changed);
+        return form.getAttribute("data-unsaved") === "true" || Array.prototype.some.call(form.elements, changed);
     }
 
     var reading = false; // new FormData(form) raises "formdata" as well
