@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Version 0.13.1 of the toolkit MatUi (what changed in each version: CHANGELOG.md; how to update an app: docs/VERSIONING.md).
+   Version 0.20.0 of the toolkit MatUi (what changed in each version: CHANGELOG.md; how to update an app: docs/VERSIONING.md).
    `node tools/bump.js` writes the version here, in matui.boot.js and in MatUiVersion (Directory.Build.props); window.MatUi.version has it.
    MatUi · behaviour
    Dependency-free. Everything is wired by delegated listeners and data-attributes, so server-rendered and dynamically added
@@ -19,12 +19,19 @@
                                             data-scheme-save-url (on the button or its group) posts scheme=<name or standard> like the theme. MatUi.scheme.get() / .set(name)
      data-look="depth|airy" (on <html>)     a look (COLOR-12): the script writes the colour of the header bar into <meta name="theme-color"> (the status bar of a phone, the bar of a
                                             browser), at the start and after a change of the theme, the scheme, the accent or the colours of the system
+     data-theme-color="own" (on <html>)     the page keeps <meta name="theme-color"> itself (a shell of its own that paints its own bar, such as a home screen): under a
+                                            look the script leaves the metas alone; taken away, the script writes the colour at once
      data-nav-toggle / data-nav-close       open / close the menu drawer (phones)
+     data-nav-fold                          the button that folds the menu to its icons and back (SHELL-22, from 901 px on; aria-expanded): data-nav="rail" on <html>, remembered per app.
+                                            Event: mat:nav-fold. API: MatUi.nav.fold(true | false) / folded()
      data-nav-branch="key"                  the parent of a submenu in the menu (aria-expanded; the choice is remembered per app)
      data-nav-set="id" / data-nav-panel="id"  the menu switcher: an entry of its menu shows the panel of items with the same id; an entry that is a link
                                             (<a href>, the start page of the menu) loads its page instead, and that page shows its own menu;
                                             the menu names the element with the switcher and the panels: data-nav-scope="id". There can be a switcher
                                             under the logo and one at the foot of the menu (both in the scope, both kept in step), or one at the end of the menu
+     data-worktabs                          open things as tabs in the header bar (SHELL-21): .mat-worktab boxes with .mat-worktab__main (role=tab, aria-controls = its panel) and maybe
+                                            .mat-worktab__close. Arrow keys walk, Enter opens, Delete and a middle click close. A tab that is a link loads its page. Events:
+                                            mat:worktab-select, mat:worktab-close (both cancelable). API: MatUi.worktabs.select / close; MatUi.refresh() after a tab was added
      data-nav-group                         the parent of some menus in the popup of the switcher (aria-expanded, aria-controls = the element with its menus;
                                             the menus carry data-nav-parent="Title of the parent"); choosing a menu opens its group
      data-scrollspy                         an index of #links to sections of the page ("On this page"): the link of the section in view is marked
@@ -46,12 +53,14 @@
      data-itemlist                         a list of rows (.mat-itemlist of .mat-item, LIST-15): the script adds sliding actions (a row with .mat-item__options: a swipe, the More
                                             button or the arrow keys; an option sends mat:item-action, data-item-action names it) and, with data-reorder, reordering by a
                                             .mat-item__handle (pointer, or Space + arrow keys; mat:reorder, data-item-key names a row). The texts: data-il-<name> on <html>
+                                            Until the list is-ready (the first frame, before the script) the CSS draws no options and keeps the room of the More button
      data-item-filter="id"                  a search field that hides the rows of the list with that id which do not contain its text (.mat-itemlist__empty is shown when none is left;
                                             data-item-search on a row replaces the text that is searched; mat:item-filter)
      data-stepper                           a number field with a button for less and one for more (FORM-20): <div class="mat-stepper" data-stepper> around an input type=number
                                             (min, max, step). data-unit="GB" shows a suffix, data-precision="2" the number of decimals shown. The texts: data-stp-<name> on <html>
      data-picker="select|date|daterange|time|timerange|colour|tags|slot"
-                                            a field that is filled in a panel (FORM-15); the real input inside is .mat-picker__input. Options of the wrapper:
+                                            a field that is filled in a panel (FORM-15); the real input inside is .mat-picker__input. The wrapper is-ready once the script
+                                            drew it; until then (the first frame) the CSS draws an empty field of its size in its place. Options of the wrapper:
                                             data-placeholder, data-clearable (a button that clears the value), data-min / data-max / data-week-start / data-flex (dates),
                                             data-step / data-hour12 (times), data-swatches (colours), data-search / data-multiple / data-sep (select; the options are
                                             .mat-picker__option with data-value), data-select-all (select with data-multiple: a first row "Select all" with a box in three
@@ -65,7 +74,8 @@
                                             is shown and not known fires mat:slots-needed (detail: month "2026-10", from, to, picker) and the page answers with
                                             MatUi.picker.setSlots(picker, data, month). data-min / data-max (a date, today, tomorrow, +2d), data-min-notice ("2h", "30m", "1d":
                                             what starts sooner is not offered), data-unavailable="mark|hide" (days and times that are not free: dimmed and struck, or absent),
-                                            data-group (morning, afternoon, evening), data-duration (minutes)
+                                            data-group (morning, afternoon, evening), data-duration (minutes). Without a value the panel opens on the month of the
+                                            first free appointment (on the last day of a month that is the next month), with a value on the month of the value
                                             A select can create and suggest (FORM-16): data-create-url="/x" (POST name=<text>, the answer { value, name, description? }: a first row "Create <text>"
                                             for a text that is not an option; data-create-label is its text) and data-suggest-url="/y" (GET, the answer [ { value } | { name } ] or { items }:
                                             "Suggestions" above "All" while nothing is chosen). MatUi.picker.set(wrapper, value), .addOption(wrapper, { value, name, description, tags })
@@ -108,6 +118,9 @@
                                             (detail.group, detail.open). API: MatUi.groups.set(group, open) / setAll(scope, open)
      data-dismiss                           close the alert around it
      data-view-switch="list|gallery"        switch between the two views of a list (remembered per data-view-key)
+     data-views                             the row of saved views above the toolbar of a list (LIST-19): <nav class="mat-views" aria-label="Views"> with a link per view. The views, their counts, what
+                                            is changed and the forms are the markup of the app; the script scrolls the current view into the row and puts back a name that was typed into a Rename
+                                            dialog (a field rename[key]) and not saved. Nothing is kept in the browser. API: MatUi.views.init
      data-shortcut="/"                      key that clicks the element, or focuses it when it is a text field (not while typing)
      data-rating                            a rating (FORM-22): a fieldset (.mat-rating) of native radio buttons that the script draws as stars (mat-rating--heart, --dot: hearts, dots); the
                                             pointer shows the value it is on, a click chooses it; or, with .mat-rating--readonly, a value shown (data-value="4.5", data-max 3 to 10, data-count
@@ -143,14 +156,26 @@
                                             one step, checks it before Continue (FORM-05), marks the bar, moves the focus to the title of the step and says the step in a live region. data-optional on a step offers
                                             Skip, data-label names it, data-start="2" is the first one shown (a step with an error is shown first). A wizard of one page per step is plain markup and needs no
                                             script. Event: mat:wizard-step (cancelable). API: MatUi.wizard.init / go / next / back / current. The texts: data-wz-<name> on <html>
+     data-chart="bar|line|ring"             a chart (TABLE-06): <figure class="mat-chart"> with a figcaption .mat-chart__title and one table .mat-table.mat-chart__data, the only source of the drawing. The first
+                                            column is the category (th scope="row"), every other column a series; a cell has data-label, the text as the app formats it and data-value (the number with a decimal
+                                            point; empty: no value). The script draws the SVG and the legend, makes the table mat-sr-only and adds a button that shows it in place of the drawing; without the
+                                            script, with more than four series or more than six segments the table stays. data-stacked (bars on each other), data-area (a tint below the line), data-partial on a
+                                            <tr> (a period that is still running), data-unit="€" (behind the numbers of the axis), data-chart-max="100" (the fixed end of the axis). The middle of a ring is the
+                                            text of the <tfoot>. The pointer, a tap or the arrow keys choose a category, its values stand in .mat-chart__readout. Event: mat:chart-select. API:
+                                            MatUi.chart.init / refresh (after the table changed) / table (the table on or off). The texts: data-ch-<name> on <html>
+     data-split                             a list with a preview beside it (LIST-20), on .mat-split; a row (tr, li.mat-item) has data-split-url (a piece of HTML of the same origin) and data-split-key
+                                            and stays a link to its page. From 1200 px a click loads the preview and writes ?sel=<key> (data-split-param: another name); arrow up and down
+                                            choose, Enter opens the page, Escape or data-split-close closes. MatUi.split.init / open(split, key) / close / current. The texts: data-sp-<name> on <html>
+     data-print                             print the page; data-print="#id" prints only that element (SHELL-23). MatUi.print(target)
 
    Events (CustomEvents named after the control and what happened; this is all of them, docs/ADOPTING.md section 3b has the same list as a table and a test holds both to the code).
-   Each is sent on the element it is about and bubbles, so one listener on document hears them all, except the first four: they are sent on <html> and do not bubble
+   Each is sent on the element it is about and bubbles, so one listener on document hears them all, except the first five: they are sent on <html> and do not bubble
    (listen on document.documentElement). None can be cancelled except where it says so; a cancelled one (preventDefault) stops what the script would do next.
      mat:theme            <html>           { theme: 'system' | 'light' | 'dark' }: the theme was applied (a click, MatUi.theme.set) and once when the script starts
      mat:accent           <html>           { accent: name | null } or { accent: 'custom', color: '#rrggbb' }: MatUi.accent.set / .custom, and once at the start for data-custom-accent
      mat:scheme           <html>           { scheme: 'standard' | 'paper' | 'contrast' | 'oled' }: the colour scheme was chosen (data-scheme-set, MatUi.scheme.set)
      mat:navset           <html>           { set: id }: the menu switcher shows another menu (an entry that is a button, MatUi.nav.set)
+     mat:nav-fold         <html>           { folded }: the menu was folded to its icons or unfolded (data-nav-fold, MatUi.nav.fold)
      mat:dialog-open      the dialog       no detail: a dialog.mat-dialog was opened (data-dialog-open, data-autoopen, MatUi.dialog.open, MatUi.confirm / alert / prompt)
      mat:group-toggle     tbody.mat-group  { group, open }: a group of a table opened or closed
      mat:item-action      li.mat-item      { item, action, list }: a sliding option was pressed (action is its data-item-action or its text in lower case)
@@ -166,11 +191,17 @@
      mat:tree-toggle      li.mat-tree__item  { tree, item, open }: a parent opened or closed (not when the remembered state is restored)
      mat:tree-load        li.mat-tree__item  { tree, item, id, value }: a lazy parent opens for the first time; answer with MatUi.tree.setChildren
      mat:tree-filter      ul.mat-tree      { tree, text, shown, total }: the filter field changed which items are shown
+     mat:worktab-select   .mat-worktab     { tab, panel }: a tab of the header bar is about to come to the front; cancelable: preventDefault leaves the one that is there
+     mat:worktab-close    .mat-worktab     { tab, panel }: a tab is about to be closed; cancelable: preventDefault keeps it (ask first, or take it away yourself)
      mat:upload-change    .mat-upload      { files, added, removed, source }: the list of files changed (source: picker, drop, paste, remove, reset or api)
      mat:upload-refused   .mat-upload      { refused, source }: files that were not taken, each with its reason
      mat:search-results   .mat-search      { query, count, source }: suggestions were drawn (source: local, server or error)
      mat:search-select    .mat-search      { item, group, query, source }: an option was chosen (source: result, recent or all); cancelable: preventDefault means the app takes over, nothing is followed
      mat:wizard-step      .mat-wizard      { wizard, from, to, direction }: another step is about to be shown (steps count from 1, direction: forward or back); cancelable: preventDefault keeps the wizard on its step
+     mat:chart-select     .mat-chart       { index, label, values }: a category of a chart was chosen with the pointer, a tap or the arrow keys (values: the numbers of its row, null where there is none)
+     mat:split-select     .mat-split       { key, row, url }: a row was chosen and its preview is about to be loaded; cancelable: preventDefault means the page fills the preview itself
+     mat:split-loaded     .mat-split       { key, pane }: the preview of the row is shown
+     mat:split-close      .mat-split       no detail: the preview was closed, the list has the whole width
      mat:app-command      the template { command }: the shell (MatOS) passed on a chosen item of the menus of data-app-menu; sent on <body> when the menus came from MatUi.appMenu.set
    ========================================================================== */
 (function () {
@@ -184,9 +215,9 @@
   function $$(sel, ctx) { return Array.prototype.slice.call((ctx || doc).querySelectorAll(sel)); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function label(attr, fallback) { return root.getAttribute(attr) || fallback; }
+  function spriteUrl() { return root.getAttribute('data-mat-sprite') || ''; }
   function icon(name) {
-    var sprite = root.getAttribute('data-mat-sprite') || '';
-    return '<svg class="mat-icon" aria-hidden="true" focusable="false"><use href="' + sprite + '#mat-i-' + name + '"></use></svg>';
+    return '<svg class="mat-icon" aria-hidden="true" focusable="false"><use href="' + spriteUrl() + '#mat-i-' + name + '"></use></svg>';
   }
   var uid = 0;
   function nextId(prefix) { uid += 1; return prefix + '-' + uid; }
@@ -313,7 +344,9 @@
   // ---------------------------------------------------------------------------------------------- the colour of the status bar (COLOR-12)
   // Under a look (data-look on <html>) the top of a page is tinted, so it is not the colour an app wrote into <meta name="theme-color">, which a phone paints behind its status bar
   // (an installed app on iOS) and a browser behind its tabs or title bar. The script writes the colour the header bar has now (or the page, where there is no header bar) into
-  // every theme-color meta, at the start and after a change of the theme, the scheme, the accent or the colours of the system. A page without a look keeps the metas of its app.
+  // every theme-color meta, at the start and after a change of the theme, the scheme, the accent or the colours of the system. A page without a look keeps the metas of its app,
+  // and so does a page that says it keeps them itself (data-theme-color="own" on <html>: a shell of its own whose bar is not the header bar of the toolkit). When that
+  // attribute goes, the script writes the colour at once; when it comes, the metas are left as they are, for the page to write.
   var barCanvas = null;
   // a computed colour can be oklab() or color(): painted into one pixel it is plain rgb; null for a colour that is not opaque
   function barHex(colour) {
@@ -331,7 +364,7 @@
     } catch (e) { return null; }
   }
   function syncBarColour() {
-    if (!root.hasAttribute('data-look')) { return; }
+    if (!root.hasAttribute('data-look') || root.getAttribute('data-theme-color') === 'own') { return; }
     var colour = null;
     [$('.mat-topbar'), doc.body, root].some(function (el) {
       colour = el ? barHex(getComputedStyle(el).backgroundColor) : null;
@@ -356,6 +389,10 @@
   if (window.matchMedia) {
     var barDark = window.matchMedia('(prefers-color-scheme: dark)');
     if (barDark.addEventListener) { barDark.addEventListener('change', syncBarColourSoon); } else if (barDark.addListener) { barDark.addListener(syncBarColourSoon); }
+  }
+  // data-theme-color="own" taken away (or changed): the script takes the metas over again without waiting for the next change of the colours
+  if (window.MutationObserver) {
+    new MutationObserver(syncBarColour).observe(root, { attributes: true, attributeFilter: ['data-theme-color'] });
   }
 
   // ---------------------------------------------------------------------------------------------- menu drawer (phones)
@@ -419,6 +456,32 @@
     }
   });
   doc.addEventListener('touchcancel', function () { edgeSwipe = null; });
+
+  // ------------------------------------------------------------------------------------- the menu folded to its icons (SHELL-22)
+  // data-nav="rail" on <html>, which matui.boot.js writes before the page is drawn when the user left it folded. An item without a word gets it as a tooltip.
+  function navFolded() { return root.getAttribute('data-nav') === 'rail'; }
+  // folded and not a drawer: only then are the words gone
+  function railShown() { return navFolded() && window.matchMedia('(min-width: 901px)').matches; }
+
+  function markFold() {
+    var on = navFolded();
+    $$('[data-nav-fold]').forEach(function (b) { b.setAttribute('aria-expanded', on ? 'false' : 'true'); });
+    $$('.mat-nav__item, .mat-switcher, .mat-user').forEach(function (el) {
+      if (!on) { if (el.hasAttribute('data-nav-named')) { el.removeAttribute('data-nav-named'); el.removeAttribute('title'); } return; }
+      if (el.hasAttribute('title')) { return; }
+      var word = $(':scope > span:not([class]), .mat-switcher__name, .mat-user__name', el);
+      if (word) { el.setAttribute('data-nav-named', ''); el.title = word.textContent.trim(); }
+    });
+  }
+
+  function foldNav(on) {
+    on = !!on;
+    if (on === navFolded()) { return; }
+    if (on) { root.setAttribute('data-nav', 'rail'); } else { root.removeAttribute('data-nav'); }
+    try { localStorage.setItem('mat-nav:' + (root.getAttribute('data-app') || ''), on ? 'rail' : 'open'); } catch (e) { /* storage blocked: it holds for this page */ }
+    markFold();
+    root.dispatchEvent(new CustomEvent('mat:nav-fold', { detail: { folded: on } }));
+  }
 
   // ------------------------------------------------------------------------------ menu: submenus and menu sets (SHELL-13, SHELL-15)
   // A parent item is a button (data-nav-branch="key", aria-expanded) that opens its children. The branch with the current page is open
@@ -1015,7 +1078,8 @@
     if (!panel || e.ctrlKey || e.metaKey || e.altKey) { return false; }
     var keys = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'ArrowRight', 'ArrowLeft'];
     if (keys.indexOf(e.key) < 0) { return false; }
-    var items = $$('.mat-nav__item', panel).filter(function (el) { return !el.closest('.mat-nav__branch:not(.is-open)') || !el.classList.contains('mat-nav__item--sub'); });
+    var rail = railShown();
+    var items = $$('.mat-nav__item', panel).filter(function (el) { return !el.classList.contains('mat-nav__item--sub') || (!rail && !el.closest('.mat-nav__branch:not(.is-open)')); });
     var current = e.target.closest('.mat-nav__item');
     var i = items.indexOf(current);
     if (i < 0) { return false; }
@@ -1025,7 +1089,8 @@
     else if (e.key === 'Home') { target = items[0]; }
     else if (e.key === 'End') { target = items[items.length - 1]; }
     else if (e.key === 'ArrowRight' && current.hasAttribute('data-nav-branch')) {
-      if (current.getAttribute('aria-expanded') !== 'true') { setBranch(current, true, true); }
+      if (rail) { foldNav(false); setBranch(current, true, true); }
+      else if (current.getAttribute('aria-expanded') !== 'true') { setBranch(current, true, true); }
       else { target = $('.mat-nav__sub .mat-nav__item', current.closest('.mat-nav__branch')); }
     } else if (e.key === 'ArrowLeft') {
       if (current.hasAttribute('data-nav-branch') && current.getAttribute('aria-expanded') === 'true') { setBranch(current, false, true); }
@@ -1837,6 +1902,104 @@
     if (focus) { tab.focus(); }
   }
 
+  // ------------------------------------------------------------------------------------ open things as tabs (SHELL-21)
+  // <div class="mat-worktabs" role="tablist" data-worktabs> of .mat-worktab boxes, each with the tab (.mat-worktab__main, role=tab, aria-controls = its panel) and maybe its X
+  // (.mat-worktab__close). One tab stop: Left, Right, Home and End move the focus along the strip, Enter or Space opens the tab (a tab can be a session or a document, so walking
+  // over it does not open it), Delete closes it. A middle click closes as well. The app hears mat:worktab-select and mat:worktab-close; both can be cancelled.
+  function wtMain(tab) { return tab && $('.mat-worktab__main', tab); }
+  function wtTabs(strip) { return $$('.mat-worktab', strip).filter(function (t) { return !t.hidden && wtMain(t); }); }
+  function wtPanel(tab) { var id = wtMain(tab).getAttribute('aria-controls'); return id ? doc.getElementById(id) : null; }
+  function wtOf(el) {
+    var tab = typeof el === 'string' ? doc.getElementById(el) : el;
+    tab = tab && tab.closest ? tab.closest('.mat-worktab') : null;
+    return tab && tab.closest('[data-worktabs]') && wtMain(tab) ? tab : null;
+  }
+
+  function wtShow(strip, tab) {
+    var s = strip.getBoundingClientRect(), t = tab.getBoundingClientRect();
+    if (t.left < s.left) { strip.scrollLeft -= s.left - t.left + 8; } else if (t.right > s.right) { strip.scrollLeft += t.right - s.right + 8; }
+  }
+
+  // which tab is in front: the class, the state for screen readers, the tab stop and the panels
+  function wtMark(strip, front) {
+    wtTabs(strip).forEach(function (tab) {
+      var on = tab === front, main = wtMain(tab), panel = wtPanel(tab);
+      tab.classList.toggle('is-active', on);
+      if (main.getAttribute('role') === 'tab') { main.setAttribute('aria-selected', on ? 'true' : 'false'); }
+      main.tabIndex = on ? 0 : -1;
+      if (panel) { panel.hidden = !on; }
+    });
+    // two tabs may share one panel: the one in front has the last word
+    var shown = front && wtPanel(front);
+    if (shown) { shown.hidden = false; }
+    if (front) { wtShow(strip, front); }
+  }
+
+  function wtSelect(el, focus) {
+    var tab = wtOf(el);
+    if (!tab) { return false; }
+    if (!tab.classList.contains('is-active')) {
+      if (!tab.dispatchEvent(new CustomEvent('mat:worktab-select', { bubbles: true, cancelable: true, detail: { tab: tab, panel: wtPanel(tab) } }))) { return false; }
+      wtMark(tab.closest('[data-worktabs]'), tab);
+    }
+    if (focus) { wtMain(tab).focus({ preventScroll: true }); }
+    return true;
+  }
+
+  function wtClose(el) {
+    var tab = wtOf(el);
+    if (!tab || !$('.mat-worktab__close', tab)) { return false; }
+    var strip = tab.closest('[data-worktabs]'), panel = wtPanel(tab), held = tab.contains(doc.activeElement);
+    if (!tab.dispatchEvent(new CustomEvent('mat:worktab-close', { bubbles: true, cancelable: true, detail: { tab: tab, panel: panel } }))) { return false; }
+    var all = wtTabs(strip), i = all.indexOf(tab), next = all[i + 1] || all[i - 1] || null;
+    var front = tab.classList.contains('is-active');
+    tab.remove();
+    if (panel) { panel.remove(); }
+    // the neighbour comes to the front, and the focus goes there instead of to the page (A11Y-09)
+    if (next && front) { wtSelect(next, held); } else if (next && held) { wtMain(next).focus({ preventScroll: true }); }
+    return true;
+  }
+
+  function wtKeys(e) {
+    var main = e.target.closest ? e.target.closest('.mat-worktab__main') : null;
+    var strip = main && main.closest('[data-worktabs]');
+    if (!strip || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) { return false; }
+    var all = wtTabs(strip), i = all.indexOf(main.closest('.mat-worktab')), to = -1;
+    if (e.key === 'Delete') { if (!$('.mat-worktab__close', all[i])) { return false; } e.preventDefault(); wtClose(main); return true; }
+    if (e.key === 'ArrowRight') { to = (i + 1) % all.length; }
+    else if (e.key === 'ArrowLeft') { to = (i - 1 + all.length) % all.length; }
+    else if (e.key === 'Home') { to = 0; }
+    else if (e.key === 'End') { to = all.length - 1; }
+    else { return false; }
+    e.preventDefault();
+    all.forEach(function (t, k) { wtMain(t).tabIndex = k === to ? 0 : -1; });
+    wtMain(all[to]).focus({ preventScroll: true });
+    wtShow(strip, all[to]);
+    return true;
+  }
+
+  function initWorktabs(scope) {
+    $$('[data-worktabs]', scope).forEach(function (strip) {
+      var all = wtTabs(strip);
+      wtMark(strip, all.filter(function (t) { return t.classList.contains('is-active'); })[0] || null);
+      if (all.length && !all.some(function (t) { return t.classList.contains('is-active'); })) { wtMain(all[0]).tabIndex = 0; }
+      if (strip._matWorktabs) { return; }
+      strip._matWorktabs = true;
+      // a mouse wheel over a strip that does not fit moves it sideways
+      strip.addEventListener('wheel', function (e) {
+        if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || strip.scrollWidth <= strip.clientWidth) { return; }
+        e.preventDefault();
+        strip.scrollLeft += e.deltaY;
+      }, { passive: false });
+      // the bar gets narrower (a smaller window, tools of the thing in front that come into it): the tab in front stays in view
+      if (window.ResizeObserver) { new ResizeObserver(function () { var front = $('.mat-worktab.is-active', strip); if (front) { wtShow(strip, front); } }).observe(strip); }
+    });
+  }
+
+  // a middle click closes a tab; the press is taken as well, or the browser would start to scroll
+  doc.addEventListener('mousedown', function (e) { if (e.button === 1 && e.target.closest && wtOf(e.target) && $('.mat-worktab__close', wtOf(e.target))) { e.preventDefault(); } });
+  doc.addEventListener('auxclick', function (e) { if (e.button === 1 && e.target.closest && wtOf(e.target) && wtClose(e.target)) { e.preventDefault(); } });
+
   // --------------------------------------------------------------------------------------------- list / gallery view
   function setView(btn) {
     var scope = btn.closest('[data-view-scope]') || doc;
@@ -1869,11 +2032,14 @@
     if (schemeSet) { chooseScheme(schemeSet, schemeSet.getAttribute('data-scheme-set')); return; }
 
     var branchBtn = t.closest('[data-nav-branch]');
+    // in the rail there is no room for the children: the parent unfolds the menu and opens them
+    if (branchBtn && railShown()) { foldNav(false); setBranch(branchBtn, true, true); return; }
     if (branchBtn) { setBranch(branchBtn, branchBtn.getAttribute('aria-expanded') !== 'true', true); return; }
     // the parent of some menus in the popup of the switcher only opens or closes its menus: the popup stays
     var groupBtn = t.closest('[data-nav-group]');
     if (groupBtn) { setNavGroup(groupBtn, groupBtn.getAttribute('aria-expanded') !== 'true'); return; }
 
+    if (t.closest('[data-nav-fold]')) { foldNav(!navFolded()); return; }
     var navToggle = t.closest('[data-nav-toggle]');
     if (navToggle) { setNav(!(app() && app().classList.contains('is-nav-open')), navToggle); return; }
     // a link in the drawer closes it; a parent of a submenu only opens its children
@@ -1937,6 +2103,12 @@
     var tab = t.closest('[role=tab]');
     if (tab && tab.closest('[data-tabs]')) { selectTab(tab); return; }
 
+    var wtX = t.closest('.mat-worktab__close');
+    if (wtX && wtOf(wtX)) { wtClose(wtX); return; }
+    // a tab that is a link is a page of its own: the browser loads it
+    var wt = t.closest('.mat-worktab__main');
+    if (wt && !wt.hasAttribute('href') && wtOf(wt)) { wtSelect(wt); return; }
+
     var dismiss = t.closest('[data-dismiss]');
     if (dismiss) { var al = dismiss.closest('.mat-alert, .mat-toast'); if (al) { al.remove(); } return; }
 
@@ -1994,7 +2166,7 @@
       }
     }
 
-    if (!openMenu && e.target.closest && navKeys(e)) { return; }
+    if (!openMenu && e.target.closest && (navKeys(e) || wtKeys(e))) { return; }
 
     var tab = e.target.closest && e.target.closest('[role=tab]');
     if (tab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End')) {
@@ -2364,6 +2536,8 @@
     input.setAttribute('autocomplete', 'off');
     if (spec.inline) {
       spec.init(p);
+      // drawn: the empty field that stood in for it in the first frame goes (matui.pickers.css)
+      wrap.classList.add('is-ready');
       syncPicker(wrap);
       return;
     }
@@ -2376,6 +2550,7 @@
     trigger.setAttribute('aria-expanded', 'false');
     trigger.innerHTML = '<span class="mat-picker__value" id="' + trigger.id + '-value"></span>' + icon(spec.icon);
     wrap.insertBefore(trigger, input.nextSibling);
+    wrap.classList.add('is-ready');
     p.trigger = trigger;
     var lab = $('label[for="' + input.id + '"]');
     if (lab) {
@@ -4099,7 +4274,7 @@
     var s = p.state, box = $('.mat-slots', p.body), el = $('.mat-slots__status', p.body);
     if (!box || !el) { return; }
     var st = slotMonth(p, isoOf(s.view).slice(0, 7)), html = '';
-    if (p.seek) { html = '<span class="mat-spinner mat-spinner--sm" aria-hidden="true"></span>' + esc(pkText('slotSeeking')); }
+    if (p.seek) { html = '<span class="mat-spinner mat-spinner--sm" aria-hidden="true"></span>' + esc(pkText(p.seek.show ? 'slotsLoading' : 'slotSeeking')); }
     else if (st === 'pending') { html = '<span class="mat-spinner mat-spinner--sm" aria-hidden="true"></span>' + esc(pkText('slotsLoading')); }
     else if (st === 'failed') { html = esc(pkText('slotsFailed')) + '<button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-slots-retry>' + esc(pkText('retry')) + '</button>'; }
     else if (s.note) { html = esc(s.note); }
@@ -4204,8 +4379,16 @@
     }
   }
 
+  // the month of the first free appointment, with nothing chosen: where the panel opens
+  function slotShowDay(p, d) {
+    var s = p.state, active = doc.activeElement;
+    if (active && active.closest && active.closest('.mat-cal__months') && p.panel.contains(active)) { s.pendingFocus = true; }
+    s.focus = d; s.view = firstOf(d);
+    calRender(p, null);
+  }
+
   // The first day with a free time, from the first day that may be booked: in the months that are known, and for the months that are not (data-lazy) it asks for the
-  // next one and goes on when the answer is there.
+  // next one and goes on when the answer is there. The shortcut chooses that day and its first time; the opening of the panel (seek.show) only shows its month.
   function slotSeek(p) {
     var s = p.state, sk = p.seek, d = sk.from;
     for (var i = 0; d <= sk.limit && i < 800; i += 1, d = addDays(d, 1)) {
@@ -4213,16 +4396,17 @@
       if (st === 'unknown') { sk.from = d; slotRequest(p, key); slotPaintStatus(p); return; }
       if (st === 'pending') { sk.from = d; slotPaintStatus(p); return; }
       if (st === 'failed') {
+        // the month that could not be loaded is shown with its Try again (the focus goes with it: calRender keeps the day of the focus in view)
         p.seek = null;
-        s.view = firstOf(d);
+        s.focus = d; s.view = firstOf(d);
         calRender(p, null);
         return;
       }
       var free = slotLists(p, iso).free;
-      if (free.length) { p.seek = null; slotChoosePair(p, d, free[0]); return; }
+      if (free.length) { p.seek = null; if (sk.show) { slotShowDay(p, d); } else { slotChoosePair(p, d, free[0]); } return; }
     }
     p.seek = null;
-    s.note = pkText('slotNoneFound');
+    if (!sk.show) { s.note = pkText('slotNoneFound'); }
     slotPaintStatus(p);
   }
 
@@ -4250,7 +4434,14 @@
     if (!p || p.kind !== 'slot' || !month) { return; }
     delete p.slots.pending[month];
     p.slots.failed[month] = true;
-    if (pickerOpen === p && p.state) { p.seek = null; slotPaintStatus(p); calRender(p, null); }
+    if (pickerOpen === p && p.state) {
+      // a search that waited for this month stops there and shows it, with its Try again
+      var sk = p.seek;
+      p.seek = null;
+      if (sk && isoOf(sk.from).slice(0, 7) === month) { p.state.focus = sk.from; p.state.view = firstOf(sk.from); }
+      slotPaintStatus(p);
+      calRender(p, null);
+    }
   }
 
   function slotViewed(p) {
@@ -4333,6 +4524,10 @@
       setFoot(p, 'apply');
       p.foot.insertAdjacentHTML('afterbegin', '<p class="mat-slots__summary" role="status"></p>');
       calRender(p, null);
+      // Without a value the panel opens on the month of the first free appointment (as far as Next free appointment looks): on the last day of a month that is the
+      // next one, not a month in which nothing can be chosen any more. Data that is loaded per month is asked for month after month until there is one; a button the
+      // person presses first ends that.
+      if (!v) { p.seek = { from: min, limit: max || addMonths(min, 12), show: true }; slotSeek(p); }
       slotRenderDay(p);
       slotPaintChoice(p);
       return $(CAL_FOCUS, p.body) || $('[data-slots-next]', p.body);
@@ -4345,6 +4540,8 @@
     viewed: slotViewed,
     pick: slotPickDay,
     click: function (p, t, e) {
+      // the month the panel opens on is looked for only until the person does something
+      if (p.seek && p.seek.show && t.closest('button')) { p.seek = null; slotPaintStatus(p); }
       var slot = t.closest('.mat-slot');
       if (slot) { if (!slot.disabled) { slotChoose(p, slot.getAttribute('data-time')); } return; }
       if (t.closest('[data-slots-next]')) {
@@ -8391,6 +8588,513 @@
   }, true);
   var wizard = { init: initWizards, go: wzGo, next: wzNext, back: wzBack, current: function (ref) { var w = wzOf(ref); return w ? w.index + 1 : 0; } };
 
+  // ------------------------------------------------------------------------------------------------ chart (TABLE-06, matui.controls.css)
+  // Bars, lines or a ring, drawn from the table in the markup: <figure class="mat-chart" data-chart="bar|line|ring"> with a figcaption .mat-chart__title and one table .mat-table.mat-chart__data.
+  // The first column is the category (th scope="row"), every other column a series (its th in the head is its name); a cell has the text as the app formats it and the number in data-value
+  // (a point as the decimal sign; empty means no value: a gap, not a zero). The table is the only source and stays in the page: the script makes it mat-sr-only while the drawing is shown,
+  // and the button .mat-chart__toggle shows it in place of the drawing. Without the script, and for a table that is no chart (more than four series, more than six segments, no number),
+  // it is simply the table. Bars stand side by side or, with data-stacked, on each other, and a negative value goes down from the zero line. data-partial on a row is a period that is still
+  // running: its marks are the tint of their series and the legend says it in a word. A line has data-area for the tint below it. A ring has one series, and its middle shows the tfoot.
+  // Geometry is written into the attributes of the SVG and colour comes from data-series and the classes, never from a style. A category is chosen with the pointer, a tap or the arrow keys;
+  // its values stand in the line .mat-chart__readout under the drawing, which is a live region, and mat:chart-select says which one it is. The drawing is one group with the name of the chart and
+  // hidden content, so a screen reader meets a name and then the table, never a list of shapes. The words the script writes are CH_TEXT, English and German; data-ch-<name> on <html> changes
+  // one. API: MatUi.chart.init / refresh / table.
+  var CH_TEXT = {
+    en: { table: 'Show as table', chart: 'Show as chart', partial: 'in progress', pair: '{0}: {1}' },
+    de: { table: 'Als Tabelle zeigen', chart: 'Als Diagramm zeigen', partial: 'laufend', pair: '{0}: {1}' }
+  };
+  var CH_SERIES = 4, CH_SEGMENTS = 6, CH_LINES = 5, CH_THICK = 24, CH_EDGE = 4;
+  // the name of the SVG namespace comes from the browser: the script holds no address
+  var CH_SVG = new DOMParser().parseFromString('<svg></svg>', 'text/html').querySelector('svg').namespaceURI;
+
+  function chText(key, a, b) {
+    var table = CH_TEXT[(root.lang || 'en').slice(0, 2).toLowerCase()] || CH_TEXT.en;
+    var s = root.getAttribute('data-ch-' + key.toLowerCase()) || table[key] || CH_TEXT.en[key] || key;
+    // a function as the replacement: a name may hold a "$&"
+    return s.replace('{0}', function () { return a === undefined ? '' : a; }).replace('{1}', function () { return b === undefined ? '' : b; });
+  }
+  function chSvg(name, attrs, text) {
+    var el = doc.createElementNS(CH_SVG, name);
+    Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+    if (text !== undefined) { el.textContent = text; }
+    return el;
+  }
+  function chHtml(name, className, text) {
+    var el = doc.createElement(name);
+    if (className) { el.className = className; }
+    if (text !== undefined) { el.textContent = text; }
+    return el;
+  }
+  function chRound(n) { return Math.round(n * 100) / 100; }
+  function chOf(ref) {
+    var el = typeof ref === 'string' ? (doc.getElementById(ref) || $(ref)) : ref;
+    return el && el.closest ? el.closest('.mat-chart') : null;
+  }
+
+  // ---- the table: the names of the series, the rows with their numbers and texts, the foot
+  function chNumber(cell) {
+    var raw = (cell.getAttribute('data-value') || '').trim();
+    var n = raw === '' ? NaN : Number(raw);
+    return isFinite(n) ? n : null;
+  }
+  function chWords(cell) {
+    if (!cell) { return ''; }
+    var copy = cell.cloneNode(true);
+    $$('[data-chart-note]', copy).forEach(function (n) { n.parentNode.removeChild(n); });
+    return copy.textContent.replace(/\s+/g, ' ').trim();
+  }
+  function chCells(row) { return Array.prototype.slice.call(row.cells); }
+  function chRead(fig) {
+    var table = $('table.mat-chart__data', fig);
+    var kind = fig.getAttribute('data-chart');
+    if (!table || !table.tHead || !table.tHead.rows.length) { return null; }
+    var data = { table: table, kind: kind, names: chCells(table.tHead.rows[0]).slice(1).map(chWords), rows: [], foot: null, partial: false };
+    Array.prototype.slice.call(table.tBodies).forEach(function (body) {
+      Array.prototype.slice.call(body.rows).forEach(function (tr) {
+        var cells = chCells(tr), row = { head: cells[0], label: chWords(cells[0]), partial: tr.hasAttribute('data-partial'), values: [], texts: [] };
+        data.names.forEach(function (name, s) {
+          var cell = cells[s + 1];
+          row.values.push(cell ? chNumber(cell) : null);
+          row.texts.push(chWords(cell));
+        });
+        data.partial = data.partial || row.partial;
+        data.rows.push(row);
+      });
+    });
+    if (table.tFoot && table.tFoot.rows.length) {
+      var foot = chCells(table.tFoot.rows[0]);
+      data.foot = { label: foot.length > 1 ? chWords(foot[0]) : '', text: chWords(foot[foot.length - 1]) };
+    }
+    return chDrawable(data) ? data : null;
+  }
+  // what the script draws; anything else stays the table that it is
+  function chDrawable(data) {
+    var all = data.rows.reduce(function (list, r) { return list.concat(r.values); }, []);
+    if (!all.some(function (v) { return v !== null; })) { return false; }
+    if (data.kind === 'ring') {
+      return data.names.length === 1 && data.rows.length <= CH_SEGMENTS && all.every(function (v) { return v !== null && v >= 0; }) && all.some(function (v) { return v > 0; });
+    }
+    return (data.kind === 'bar' || data.kind === 'line') && data.names.length <= CH_SERIES;
+  }
+
+  // ---- the axis: always through zero, in steps of 1, 2 or 5 times a power of ten, with three to five lines beside the one of zero
+  function chScale(min, max, top) {
+    if (top > 0 && max <= top) { max = top; } else { top = 0; }
+    if (min === 0 && max === 0) { max = CH_LINES; }
+    var low = Math.floor(Math.log(Math.max(max, -min)) / Math.LN10) - 1, before = 0, step = 0, up = 0, down = 0;
+    for (var i = 0; i < 12; i += 1) {
+      before = step;
+      step = [1, 2, 5][i % 3] * Math.pow(10, low + Math.floor(i / 3));
+      up = Math.max(0, Math.ceil(max / step - 1e-9));
+      down = Math.max(0, Math.ceil(-min / step - 1e-9));
+      if (up + down <= CH_LINES) { break; }
+    }
+    var scale = { step: step, up: up, down: down, lo: -down * step, hi: up * step };
+    if (up + down < 3) {
+      // values on both sides that need one line each: the finer step, and the axis ends with the values
+      scale = { step: before, up: Math.floor(max / before + 1e-9), down: Math.floor(-min / before + 1e-9), lo: min, hi: max };
+    }
+    // a fixed end (data-chart-max) is the end of the axis, also between two lines
+    if (top) { scale.hi = top; scale.up = Math.floor(top / scale.step + 1e-9); }
+    return scale;
+  }
+  function chTicks(fig, scale) {
+    var unit = fig.getAttribute('data-unit');
+    var digits = Math.max(0, -Math.floor(Math.log(scale.step) / Math.LN10 + 1e-9));
+    var format = new Intl.NumberFormat(pkLocale(), Math.max(scale.hi, -scale.lo) >= 10000 ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: digits });
+    var ticks = [];
+    for (var i = -scale.down; i <= scale.up; i += 1) {
+      var at = i * scale.step || 0; // never a minus zero
+      ticks.push({ at: at, zero: at === 0, text: format.format(at) + (unit ? '\u00a0' + unit : '') });
+    }
+    return ticks;
+  }
+  // the lowest and the highest value; of a stack the sums below and above zero
+  function chRange(data, stacked) {
+    var min = 0, max = 0;
+    data.rows.forEach(function (r) {
+      var below = 0, above = 0;
+      r.values.forEach(function (v) {
+        if (v === null) { return; }
+        if (stacked) { if (v < 0) { below += v; } else { above += v; } } else { below = Math.min(below, v); above = Math.max(above, v); }
+      });
+      min = Math.min(min, below);
+      max = Math.max(max, above);
+    });
+    return { min: min, max: max };
+  }
+
+  // ---- the words of the x axis: all of them or every second, third ..., always the first and the last, never one over another
+  function chThin(boxes) {
+    var last = boxes.length - 1, every = 1, shown = [], fits = false;
+    var clear = function (a, b) { return boxes[a].to + 8 <= boxes[b].from; };
+    while (!fits && every <= Math.max(1, last)) {
+      shown = [];
+      for (var i = 0; i <= last; i += every) { shown.push(i); }
+      if (shown[shown.length - 1] !== last) {
+        if (shown.length > 1 && !clear(shown[shown.length - 1], last)) { shown.pop(); }
+        shown.push(last);
+      }
+      fits = shown.every(function (at, k) { return k === 0 || clear(shown[k - 1], at); });
+      every += 1;
+    }
+    return shown;
+  }
+  // a text that is wider than its room is cut with an ellipsis (dots: how wide that is); the whole text is in the table and in the line below the drawing. This only reads: what to show, and its width
+  function chCut(el, room, dots) {
+    var text = el.textContent, width = el.getComputedTextLength(), cut = text;
+    while (width > room && cut.length > 1) {
+      cut = cut.slice(0, -1).trim();
+      width = el.getSubStringLength(0, cut.length) + dots;
+    }
+    return { text: cut === text ? text : cut + '\u2026', width: width };
+  }
+
+  // ---- drawing, in three steps: the texts are written, then measured, then everything is drawn. chDrawPlane and chDrawRing do the first and return the second, which returns the third.
+  // A text that is measured right after it was written makes the browser work out the styles of the page once more, so chDraw takes every step for all charts before the next one.
+  function chDots(g) { return g.appendChild(chSvg('text', { 'class': 'mat-chart__axis' }, '\u2026')); }
+
+  // ---- drawing: bars and lines
+  function chDrawPlane(c, g, w, h, gap) {
+    var data = c.data, rows = data.rows, n = rows.length, line = data.kind === 'line', stacked = !line && c.root.hasAttribute('data-stacked');
+    var range = chRange(data, stacked), scale = chScale(range.min, range.max, parseFloat(c.root.getAttribute('data-chart-max')) || 0);
+    var ticks = chTicks(c.root, scale), top = 8, bottom = h - 24;
+    ticks.forEach(function (t) { t.el = g.appendChild(chSvg('text', { 'class': 'mat-chart__axis', 'text-anchor': 'end', dy: '.32em' }, t.text)); });
+    var words = rows.map(function (r) { return g.appendChild(chSvg('text', { 'class': 'mat-chart__axis', 'text-anchor': 'middle', y: h - 6 }, r.label)); }), dots = chDots(g);
+    return function () {
+      var left = Math.ceil(ticks.reduce(function (m, t) { return Math.max(m, t.el.getComputedTextLength()); }, 0)) + 8 + CH_EDGE, right = w - CH_EDGE, band = (right - left) / n;
+      var wide = dots.getComputedTextLength(), cuts = words.map(function (el) { return chCut(el, (right - left) / Math.min(n, 2) - 8, wide); });
+      return function () {
+        var y = function (v) { return chRound(bottom - (v - scale.lo) / (scale.hi - scale.lo) * (bottom - top)); };
+        g.removeChild(dots);
+        c.area = { left: left, right: right, band: band };
+        c.band = g.appendChild(chSvg('rect', { 'class': 'mat-chart__band', x: left, y: top, width: 0, height: bottom - top }));
+        ticks.forEach(function (t) {
+          t.el.setAttribute('x', left - 8);
+          t.el.setAttribute('y', y(t.at));
+          if (!t.zero) { g.appendChild(chSvg('line', { 'class': 'mat-chart__grid', x1: left, x2: right, y1: y(t.at), y2: y(t.at) })); }
+        });
+        if (line) { chLines(c, g, y, y(0)); } else { chBars(c, g, y, gap, stacked); }
+        g.appendChild(chSvg('line', { 'class': 'mat-chart__axis', x1: left, x2: right, y1: y(0), y2: y(0) }));
+        // the categories lie over the drawing; those that have no room go
+        var boxes = cuts.map(function (cut, i) {
+          var half = cut.width / 2, x = Math.min(right - half, Math.max(CH_EDGE + half, left + (i + .5) * band));
+          return { x: x, from: x - half, to: x + half };
+        });
+        var shown = chThin(boxes);
+        words.forEach(function (el, i) {
+          if (shown.indexOf(i) < 0) { g.removeChild(el); return; }
+          if (cuts[i].text !== rows[i].label) { el.textContent = cuts[i].text; }
+          el.setAttribute('x', chRound(boxes[i].x));
+          g.appendChild(el);
+          c.marks.push({ el: el, row: i });
+        });
+      };
+    };
+  }
+  function chBars(c, g, y, gap, stacked) {
+    var data = c.data, a = c.area, side = stacked ? 1 : data.names.length;
+    gap = Math.min(gap, a.band * .3 / Math.max(1, side - 1));
+    var thick = Math.max(1, Math.min(CH_THICK, (a.band * .7 - gap * (side - 1)) / side)), zero = y(0);
+    data.rows.forEach(function (r, i) {
+      var start = a.left + i * a.band + (a.band - thick * side - gap * (side - 1)) / 2, above = 0, below = 0;
+      r.values.forEach(function (v, s) {
+        if (!v) { return; }
+        var from = !stacked ? 0 : v > 0 ? above : below, y1 = y(from), y2 = y(from + v), first = from === 0;
+        if (v > 0) { above += v; } else { below += v; }
+        // the parts of a stack stand apart by the gap, which the part further out gives up: the end of the stack stays the sum
+        var space = first || y1 === zero ? 0 : Math.min(gap, Math.abs(y2 - y1) - 1);
+        var height = Math.max(1, Math.abs(y2 - y1) - Math.max(0, space));
+        var el = g.appendChild(chSvg('rect', { 'class': 'mat-chart__bar', 'data-series': s + 1, x: chRound(stacked ? start : start + s * (thick + gap)), y: chRound(v > 0 ? y2 : y2 - height), width: chRound(thick), height: chRound(height) }));
+        el.classList.toggle('is-partial', r.partial);
+        c.marks.push({ el: el, row: i });
+      });
+    });
+  }
+  function chLines(c, g, y, zero) {
+    var data = c.data, a = c.area, dots = [], dotted = a.band >= 14;
+    // with dots the line stops 2 px before each of them: two colours, one of them translucent, never lie on each other
+    var piece = function (from, to) {
+      var cut = dotted ? 6 / Math.sqrt(Math.pow(to.x - from.x, 2) + Math.pow(to.y - from.y, 2)) : 0, dx = (to.x - from.x) * cut, dy = (to.y - from.y) * cut;
+      return ['M' + chRound(from.x + dx) + ' ' + chRound(from.y + dy), 'L' + chRound(to.x - dx) + ' ' + chRound(to.y - dy)];
+    };
+    data.names.forEach(function (name, s) {
+      var points = data.rows.map(function (r, i) { return r.values[s] === null ? null : { x: chRound(a.left + (i + .5) * a.band), y: y(r.values[s]), row: i, partial: r.partial }; });
+      var full = '', open = '', fill = '', from = null, prev = null, pen = false;
+      points.concat(null).forEach(function (p) {
+        if (p && prev) {
+          var way = piece(prev, p);
+          if (p.partial || prev.partial) { open += way.join(''); pen = false; } else { full += (pen ? '' : way[0]) + way[1]; pen = !dotted; }
+          fill += 'L' + p.x + ' ' + p.y;
+        } else if (p) { from = p; fill += 'M' + p.x + ' ' + zero + 'L' + p.x + ' ' + p.y; pen = false; } else if (prev) { fill += 'L' + prev.x + ' ' + zero + 'L' + from.x + ' ' + zero + 'Z'; }
+        prev = p;
+      });
+      if (c.root.hasAttribute('data-area')) { g.appendChild(chSvg('path', { 'class': 'mat-chart__area', 'data-series': s + 1, d: fill })); }
+      if (full) { g.appendChild(chSvg('path', { 'class': 'mat-chart__line', 'data-series': s + 1, d: full })); }
+      if (open) { g.appendChild(chSvg('path', { 'class': 'mat-chart__line is-partial', 'data-series': s + 1, d: open })); }
+      points.forEach(function (p, i) {
+        if (!p) { return; }
+        // many points in a small room are a line without dots; the chosen one and one without a neighbour have theirs
+        var alone = !points[i - 1] && !points[i + 1];
+        dots.push({ p: p, s: s, r: dotted ? 4 : alone ? 2 : 0 });
+      });
+    });
+    dots.forEach(function (d) {
+      var el = g.appendChild(chSvg('circle', { 'class': 'mat-chart__dot', 'data-series': d.s + 1, cx: d.p.x, cy: d.p.y, r: d.r }));
+      el.classList.toggle('is-partial', d.p.partial);
+      c.marks.push({ el: el, row: d.p.row, attr: 'r', off: d.r, on: 5 });
+    });
+  }
+
+  // ---- drawing: the ring
+  function chArc(cx, cy, outer, inner, from, to) {
+    var wide = to - from > .5 ? 1 : 0;
+    var at = function (r, turn) { var angle = (turn - .25) * 2 * Math.PI; return chRound(cx + r * Math.cos(angle)) + ' ' + chRound(cy + r * Math.sin(angle)); };
+    // a whole turn has no two ends for an arc: two circles of two halves each, the inner one the other way round, so it is the hole and there is no seam
+    var round = function (r, way) { return 'M' + at(r, 0) + 'A' + r + ' ' + r + ' 0 1 ' + way + ' ' + at(r, .5) + 'A' + r + ' ' + r + ' 0 1 ' + way + ' ' + at(r, 0) + 'Z'; };
+    if (to - from > .9999) { return round(outer, 1) + round(inner, 0); }
+    return 'M' + at(outer, from) + 'A' + outer + ' ' + outer + ' 0 ' + wide + ' 1 ' + at(outer, to) + 'L' + at(inner, to) + 'A' + inner + ' ' + inner + ' 0 ' + wide + ' 0 ' + at(inner, from) + 'Z';
+  }
+  function chShares(data) {
+    var sum = data.rows.reduce(function (s, r) { return s + r.values[0]; }, 0), turn = 0;
+    return data.rows.map(function (r) {
+      var share = r.values[0] / sum, from = turn, percent = Math.round(share * 100);
+      turn += share;
+      return { from: from, to: turn, text: (share > 0 && percent === 0 ? '<\u00a01' : percent) + '\u00a0%' };
+    });
+  }
+  function chDrawRing(c, g, w, h) {
+    var cx = chRound(w / 2), cy = chRound(h / 2), outer = chRound(Math.min(w, h) / 2 - 5), inner = chRound(outer * .68);
+    c.ring = { cx: cx, cy: cy, outer: outer, inner: inner };
+    c.shares.forEach(function (s, i) {
+      if (s.to <= s.from) { return; }
+      var d = chArc(cx, cy, outer, inner, s.from, s.to);
+      var el = g.appendChild(chSvg('path', { 'class': 'mat-chart__seg', 'data-series': i + 1, d: d }));
+      el.classList.toggle('is-partial', c.data.rows[i].partial);
+      c.marks.push({ el: el, row: i, attr: 'd', off: d, on: chArc(cx, cy, outer + 4, inner, s.from, s.to) });
+    });
+    var foot = c.data.foot;
+    if (!foot) { return function () { return function () { }; }; }
+    var total = g.appendChild(chSvg('text', { 'class': 'mat-chart__total', 'text-anchor': 'middle', dy: '.35em' }, foot.text));
+    var word = foot.label ? g.appendChild(chSvg('text', { 'class': 'mat-chart__axis', 'text-anchor': 'middle', x: cx, y: cy - 14 }, foot.label)) : null, dots = chDots(g);
+    return function () {
+      // the sum fits into the hole: a long one is drawn smaller
+      var size = Math.min(1, inner * 1.6 / Math.max(1, total.getComputedTextLength())), cut = word && chCut(word, inner * 1.4, dots.getComputedTextLength());
+      return function () {
+        g.removeChild(dots);
+        total.setAttribute('transform', 'translate(' + cx + ' ' + chRound(word ? cy + 8 : cy) + ') scale(' + chRound(size) + ')');
+        if (word && cut.text !== foot.label) { word.textContent = cut.text; }
+      };
+    };
+  }
+
+  // drawings are made anew for their size (a new table, a new width) and take the place of the old ones before the browser paints: the sizes of all are read, then the three steps are taken
+  function chDraw(list, width) {
+    var steps = [];
+    list.forEach(function (c) {
+      if (!c.svg.getClientRects().length) { return; }
+      var css = getComputedStyle(c.svg), w = width || parseFloat(css.width), h = parseFloat(css.height);
+      if (w > 40 && h > 40) { steps.push({ c: c, w: w, h: h, gap: parseFloat(css.columnGap) || 0 }); }
+    });
+    steps.forEach(function (s) {
+      var c = s.c, g = chSvg('g', { 'aria-hidden': 'true' });
+      s.old = c.svg.firstChild;
+      c.svg.setAttribute('viewBox', '0 0 ' + chRound(s.w) + ' ' + chRound(s.h));
+      c.svg.appendChild(g);
+      c.size = { w: s.w, h: s.h };
+      c.marks = [];
+      c.band = null;
+      s.measure = c.data.kind === 'ring' ? chDrawRing(c, g, s.w, s.h) : chDrawPlane(c, g, s.w, s.h, s.gap);
+    });
+    steps.forEach(function (s) { s.draw = s.measure(); });
+    steps.forEach(function (s) {
+      s.draw();
+      if (s.old) { s.c.svg.removeChild(s.old); }
+      chMark(s.c);
+    });
+  }
+  function chLegend(c) {
+    var data = c.data, ring = data.kind === 'ring';
+    c.legend.textContent = '';
+    var item = function (series, text, partial) {
+      var li = c.legend.appendChild(doc.createElement('li')), key = li.appendChild(chHtml('span', 'mat-chart__key'));
+      key.setAttribute('data-series', series);
+      key.classList.toggle('is-partial', !!partial);
+      li.appendChild(chHtml('span', '', text));
+      return li;
+    };
+    if (ring) {
+      data.rows.forEach(function (r, i) {
+        var li = item(i + 1, r.label, r.partial);
+        li.appendChild(chHtml('span', '', r.texts[0]));
+        li.appendChild(chHtml('span', '', c.shares[i].text));
+      });
+    } else { data.names.forEach(function (name, s) { item(s + 1, name); }); }
+    if (data.partial) { item(1, chText('partial'), true); }
+  }
+
+  // ---- the chosen category: a tint behind it, its values in the line below
+  function chLine(c, i) {
+    var r = c.data.rows[i], line = chHtml('span');
+    var add = function (el) { if (line.firstChild) { line.appendChild(doc.createTextNode(' \u00b7 ')); } line.appendChild(el); };
+    add(chHtml('strong', '', r.label));
+    if (r.partial) { add(chHtml('span', '', chText('partial'))); }
+    r.texts.forEach(function (text, s) { if (text) { add(chHtml('span', '', chText('pair', c.data.names[s], text))); } });
+    if (c.shares) { add(chHtml('span', '', c.shares[i].text)); }
+    return line;
+  }
+  function chMark(c) {
+    var i = c.index, a = c.area;
+    c.marks.forEach(function (m) {
+      m.el.classList.toggle('is-current', m.row === i);
+      if (m.attr) { m.el.setAttribute(m.attr, m.row === i ? m.on : m.off); }
+    });
+    if (c.band) { c.band.setAttribute('x', chRound(a.left + Math.max(0, i) * a.band)); c.band.setAttribute('width', i < 0 ? 0 : chRound(a.band)); }
+    if (c.shares) { $$('li', c.legend).forEach(function (li, k) { li.classList.toggle('is-current', k === i); }); }
+  }
+  function chSelect(c, i) {
+    if (i === c.index) { return; }
+    c.index = i;
+    chMark(c);
+    c.readout.textContent = '';
+    if (i < 0) { return; }
+    var r = c.data.rows[i];
+    c.readout.appendChild(chLine(c, i));
+    c.root.dispatchEvent(new CustomEvent('mat:chart-select', { bubbles: true, detail: { index: i, label: r.label, values: r.values.slice() } }));
+  }
+  // the category under the pointer: a column of the plane, a part of the ring; -1 beside them
+  function chAt(c, e) {
+    var box = c.svg.getBoundingClientRect(), n = c.data.rows.length, i = -1;
+    if (!c.size || !box.width) { return i; }
+    var x = (e.clientX - box.left) * c.size.w / box.width, y = (e.clientY - box.top) * c.size.h / box.height;
+    if (c.ring) {
+      var dx = x - c.ring.cx, dy = y - c.ring.cy, away = Math.sqrt(dx * dx + dy * dy), turn = (Math.atan2(dy, dx) / (2 * Math.PI) + 1.25) % 1;
+      if (away >= c.ring.inner - 4 && away <= c.ring.outer + 5) { c.shares.forEach(function (s, k) { if (turn >= s.from && turn < s.to) { i = k; } }); }
+      return i;
+    }
+    if (x < c.area.left || x > c.area.right) { return i; }
+    return Math.min(n - 1, Math.floor((x - c.area.left) / c.area.band));
+  }
+  function chKeys(c, e) {
+    var last = c.data.rows.length - 1, to = c.index;
+    if (e.ctrlKey || e.metaKey || e.altKey) { return; }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { to = Math.min(last, to + 1); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { to = to < 0 ? last : Math.max(0, to - 1); } else if (e.key === 'Home') { to = 0; } else if (e.key === 'End') { to = last; } else if (e.key === 'Escape' && to >= 0) { to = -1; } else { return; }
+    e.preventDefault();
+    c.kept = to;
+    chSelect(c, to);
+  }
+
+  // ---- the table in place of the drawing, and back
+  function chShow(c, on) {
+    c.root.classList.toggle('is-table', on);
+    c.data.table.classList.toggle('mat-sr-only', !on);
+    c.toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+    // the name of the button stays what it switches on (aria-pressed tells the state); the tip says what the next click does
+    c.toggle.setAttribute('data-tip', chText(on ? 'chart' : 'table'));
+    $('use', c.toggle).setAttribute('href', spriteUrl() + (on ? '#mat-i-chart-column' : '#mat-i-table'));
+  }
+
+  // ---- the parts the script adds, once for each figure
+  function chParts(fig, data) {
+    var c = fig._matChart = { root: fig, index: -1, kept: -1, marks: [] };
+    var title = $('.mat-chart__title', fig);
+    if (title && !title.id) { title.id = nextId('mat-chart-title'); }
+    c.toggle = chHtml('button', 'mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm mat-chart__toggle');
+    c.toggle.type = 'button';
+    c.toggle.setAttribute('aria-label', chText('table'));
+    c.toggle.setAttribute('data-tip-align', 'end');
+    c.toggle.appendChild(chSvg('svg', { 'class': 'mat-icon', 'aria-hidden': 'true', focusable: 'false' })).appendChild(chSvg('use', {}));
+    c.legend = chHtml('ul', 'mat-chart__legend');
+    // the keys of the colours are for the eye, the table has the names; the legend of a ring has the shares too, which the table has not
+    if (data.kind !== 'ring') { c.legend.setAttribute('aria-hidden', 'true'); }
+    c.svg = chSvg('svg', { 'class': 'mat-chart__plot', role: 'group', tabindex: '0' });
+    if (title) { c.svg.setAttribute('aria-labelledby', title.id); } else { c.svg.setAttribute('aria-label', fig.getAttribute('aria-label') || data.names.join(', ')); }
+    c.readout = chHtml('p', 'mat-chart__readout');
+    c.readout.setAttribute('aria-live', 'polite');
+    c.readout.setAttribute('aria-atomic', 'true');
+    [c.toggle, c.legend, c.svg, c.readout].forEach(function (el) { data.table.parentNode.insertBefore(el, data.table); });
+
+    c.toggle.addEventListener('click', function () { chShow(c, !fig.classList.contains('is-table')); });
+    // a mouse shows what it is over and, when it leaves, what the keys had chosen; a tap stays until the next one
+    c.svg.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') { chSelect(c, chAt(c, e)); } });
+    c.svg.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') { chSelect(c, c.kept); } });
+    c.svg.addEventListener('click', function (e) { c.kept = chAt(c, e); chSelect(c, c.kept); });
+    c.svg.addEventListener('keydown', function (e) { chKeys(c, e); });
+    c.svg.addEventListener('blur', function () { c.kept = -1; chSelect(c, -1); });
+    // hidden (a closed tab, the table in its place) it has no size; it is drawn when it is seen
+    var resized = function () {
+      if (!c.svg.getClientRects().length) { return; }
+      var css = getComputedStyle(c.svg);
+      if (!c.size || Math.abs(parseFloat(css.width) - c.size.w) > .5 || Math.abs(parseFloat(css.height) - c.size.h) > .5) { chDraw([c]); }
+    };
+    if (typeof ResizeObserver === 'function') { new ResizeObserver(resized).observe(c.svg); } else { window.addEventListener('resize', resized); }
+    return c;
+  }
+  // a table that is no chart (any more): it is shown as it is, and what was drawn from it goes
+  function chLeave(fig) {
+    var c = fig._matChart, table = $('table.mat-chart__data', fig);
+    if (c) { [c.toggle, c.legend, c.svg, c.readout].forEach(function (el) { if (el.parentNode) { el.parentNode.removeChild(el); } }); fig._matChart = null; }
+    fig.classList.remove('is-ready');
+    fig.classList.add('is-table');
+    if (table) { table.classList.remove('mat-sr-only'); }
+  }
+  // everything of a chart but its drawing: the parts, the legend, the table; null when the table says that it is none
+  function chPrepare(fig) {
+    var data = chRead(fig);
+    if (!data) { chLeave(fig); return null; }
+    var c = fig._matChart;
+    if (c && !fig.contains(c.svg)) { c = null; }
+    var table = !!c && fig.classList.contains('is-table');
+    if (!c) { c = chParts(fig, data); }
+    c.chosen = c.index;
+    c.data = data;
+    c.shares = data.kind === 'ring' ? chShares(data) : null;
+    c.ring = null;
+    c.index = -1;
+    c.readout.textContent = '';
+    // the table says in a word what the tint says (COLOR-04), and it keeps its roles while the CSS makes blocks of it
+    data.rows.forEach(function (r) {
+      var note = $('[data-chart-note]', r.head);
+      if (r.partial && !note) { note = r.head.appendChild(chHtml('small', 'mat-muted', ' (' + chText('partial') + ')')); note.setAttribute('data-chart-note', ''); } else if (!r.partial && note) { r.head.removeChild(note); }
+    });
+    chRoles(data.table);
+    chLegend(c);
+    // the room of the line below the drawing is the one of its longest text, so nothing moves when a category is chosen
+    c.readout.setAttribute('data-room', data.rows.map(function (r, i) { return chLine(c, i).textContent; }).reduce(function (a, b) { return b.length > a.length ? b : a; }, ''));
+    fig.classList.add('is-ready');
+    chShow(c, table);
+    return c;
+  }
+  function chMake(figs) {
+    var list = figs.map(chPrepare).filter(Boolean);
+    chDraw(list);
+    list.forEach(function (c) { if (c.chosen >= 0 && c.chosen < c.data.rows.length) { chSelect(c, c.chosen); } else { c.kept = -1; } });
+    return list.length > 0;
+  }
+  function chRefresh(ref) {
+    var fig = chOf(ref);
+    return !!fig && chMake([fig]);
+  }
+  function chRoles(table) {
+    var give = function (sel, role) { $$(sel, table).forEach(function (el) { if (!el.hasAttribute('role')) { el.setAttribute('role', role); } }); };
+    if (!table.hasAttribute('role')) { table.setAttribute('role', 'table'); }
+    give('thead, tbody, tfoot', 'rowgroup');
+    give('tr', 'row');
+    give('td', 'cell');
+    give('th[scope="col"]', 'columnheader');
+    give('th[scope="row"]', 'rowheader');
+  }
+  function initCharts(scope) {
+    var figs = $$('.mat-chart[data-chart]', scope);
+    if (scope && scope.matches && scope.matches('.mat-chart[data-chart]')) { figs = [scope].concat(figs); }
+    chMake(figs.filter(function (fig) { return !fig._matChart || !fig.contains(fig._matChart.svg); }));
+  }
+  var chart = {
+    init: initCharts,
+    refresh: chRefresh,
+    table: function (ref, on) { var fig = chOf(ref), c = fig && fig._matChart; if (c) { chShow(c, on !== false); } return !!c; }
+  };
+
   // ------------------------------------------------------------------------------- the menus of a page in a shell's bar
   // docs/PLATFORM.md "The menus of the window in front": a page that a shell (MatOS) shows in a frame declares its menus in <template data-app-menu> (JSON). When the frame
   // has loaded, the shell says hello (mat-shell-hello); the page answers with its menus (mat-app-menu), only to a shell it trusts (its own origin or one of data-app-shell),
@@ -8481,6 +9185,268 @@
     update: function () { am.menus = null; amSend(); }
   };
 
+  // ------------------------------------------------------------------------------------ saved views (LIST-19, matui.lists.css)
+  // The row above a toolbar, its form and its dialogs are the markup of the app. The dialogs Views and Columns hold a list of rows with data-reorder (LIST-15): their fields are sent in the order of
+  // the document, so nothing has to be written after mat:reorder. openDialog puts the focus into the name of a new view (autofocus).
+  function vwShow(nav) {
+    var list = $('.mat-views__list', nav), current = $('.mat-views__item[aria-current]', nav);
+    if (list && current) { list.scrollLeft = current.offsetLeft - Math.max(0, (list.clientWidth - current.offsetWidth) / 2); }
+  }
+  function initViews(scope) {
+    if (scope && scope.matches && scope.matches('[data-views]')) { vwShow(scope); }
+    $$('[data-views]', scope).forEach(vwShow);
+  }
+  // the names of the Rename dialogs are fields of the one form of the dialog Views: a name that was typed and cancelled must not go along with the next Apply
+  doc.addEventListener('close', function (e) {
+    if (!e.target.matches || !e.target.matches('dialog.mat-dialog')) { return; }
+    $$('input[name^="rename["]', e.target).forEach(function (i) {
+      if (i.value !== i.defaultValue) { i.value = i.defaultValue; i.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+  }, true);
+  var views = { init: initViews };
+
+  // ---------------------------------------------------------------------------- a list with a preview beside it, and printing (LIST-20, SHELL-23)
+  // <div class="mat-split" data-split> of .mat-split__list and aside.mat-split__pane. Every row (a tr or a li.mat-item) is an ordinary link to its own page and carries data-split-url, the address of
+  // a piece of HTML of the same origin, and data-split-key. From 1200 px a click on the row loads that piece into the preview, marks the row and writes the key into the address (?sel=, or the name in
+  // data-split-param), so a reload and a link show the same: the server draws the preview then, and the script takes over the mark. Below 1200 px, with a modifier key, with the middle button and with
+  // Enter the link does what a link does. The piece is a header .mat-split__head and what follows it, bare or inside a .mat-split__pane; an answer without that header (the page of a sign-in) is an error.
+  // Arrow up and down choose the row above or below and the preview follows when the keys rest for 120 ms; the focus stays in the list. Escape or data-split-close gives the list the whole width.
+  // The words are SP_TEXT, English and German; data-sp-<name> on <html> changes one. API: MatUi.split.init / open / close / current, MatUi.print(target).
+  var SP_TEXT = {
+    en: { preview: 'Preview', close: 'Close the preview', open: 'Open on its own page', loading: 'Loading the preview', loaded: 'Preview: {0}', failed: 'The preview could not be loaded.' },
+    de: { preview: 'Vorschau', close: 'Vorschau schließen', open: 'Auf eigener Seite öffnen', loading: 'Vorschau wird geladen', loaded: 'Vorschau: {0}', failed: 'Die Vorschau konnte nicht geladen werden.' }
+  };
+  var SP_REST = 120;
+  var spWide = window.matchMedia('(min-width: 1200px)');
+
+  function spText(key, a) {
+    var table = SP_TEXT[(root.lang || 'en').slice(0, 2).toLowerCase()] || SP_TEXT.en;
+    return (root.getAttribute('data-sp-' + key) || table[key]).replace('{0}', function () { return a === undefined ? '' : a; });
+  }
+  function spOf(ref) {
+    var el = typeof ref === 'string' ? $(ref) : ref;
+    return el && el.closest ? el.closest('[data-split]') : null;
+  }
+  function spPane(split) { return $('.mat-split__pane', split); }
+  function spRows(split) { return $$('.mat-split__list [data-split-url]', split).filter(function (r) { return r.getClientRects().length > 0; }); }
+  function spKey(row) { return row.getAttribute('data-split-key') || ''; }
+  function spRow(split, key) { return $$('.mat-split__list [data-split-url]', split).filter(function (r) { return spKey(r) === key; })[0] || null; }
+  function spChosen(split) { return $('.mat-split__list [data-split-url][aria-current="true"]', split); }
+  function spLink(row) { return $('.mat-table__primary a[href], a.mat-item__main[href]', row) || $('a[href]', row); }
+  function spParam(split) { return split.getAttribute('data-split-param') || 'sel'; }
+  // the address of the piece of HTML, or null when it is not one of this site
+  function spUrl(row) {
+    try {
+      var url = new URL(row.getAttribute('data-split-url'), location.href);
+      return url.origin === location.origin ? url : null;
+    } catch (e) { return null; }
+  }
+  function spState(split) {
+    if (!split._matSplit) {
+      var live = chHtml('div', 'mat-sr-only');
+      live.setAttribute('role', 'status');
+      live.setAttribute('aria-live', 'polite');
+      split.appendChild(live);
+      split._matSplit = { live: live, seq: 0, timer: 0, request: null };
+    }
+    return split._matSplit;
+  }
+  // a row that is ticked (data-selectable) keeps its tint when the preview goes on to another one
+  function spMark(split, row) {
+    $$('.mat-split__list [data-split-url]', split).forEach(function (r) {
+      var check = $('[data-select-row]', r);
+      r.classList.toggle('is-selected', r === row || !!(check && check.checked));
+      if (r === row) { r.setAttribute('aria-current', 'true'); } else { r.removeAttribute('aria-current'); }
+    });
+  }
+  function spWrite(split, key) {
+    var url = new URL(location.href), name = spParam(split);
+    if (url.searchParams.get(name) === key) { return; }
+    if (key === null) { url.searchParams.delete(name); } else { url.searchParams.set(name, key); }
+    history.replaceState(history.state, '', url.href);
+  }
+  // what was asked for before is not wanted any more
+  function spStop(split) {
+    var s = spState(split);
+    clearTimeout(s.timer);
+    s.seq += 1;
+    if (s.request) { s.request.abort(); s.request = null; }
+    split.classList.remove('is-loading');
+    spPane(split).removeAttribute('aria-busy');
+    return s;
+  }
+  function spFill(split, nodes) {
+    var pane = spPane(split);
+    pane.replaceChildren.apply(pane, nodes);
+    pane.scrollTop = 0;
+    split.classList.remove('is-loading');
+    pane.removeAttribute('aria-busy');
+    window.MatUi.refresh(pane);
+  }
+  function spIcon(href) {
+    var svg = chSvg('svg', { 'class': 'mat-icon', 'aria-hidden': 'true', focusable: 'false' });
+    svg.appendChild(chSvg('use', { href: spriteUrl() + href }));
+    return svg;
+  }
+  function spButton(name, className, text, href) {
+    var b = chHtml(name, 'mat-btn mat-btn--ghost mat-btn--icon ' + className);
+    b.setAttribute('aria-label', text);
+    b.setAttribute('data-tip', text);
+    b.setAttribute('data-tip-place', 'below');
+    b.setAttribute('data-tip-align', 'end');
+    b.appendChild(spIcon(href));
+    return b;
+  }
+  function spFail(split, row) {
+    var link = spLink(row), head = chHtml('header', 'mat-split__head'), body = chHtml('div', 'mat-split__body');
+    var alert = chHtml('div', 'mat-alert mat-alert--danger'), message = chHtml('div', 'mat-alert__body', spText('failed') + ' ');
+    head.appendChild(chHtml('h2', 'mat-split__title', link ? link.textContent.trim() : spText('preview')));
+    if (link) {
+      var open = spButton('a', 'mat-split__open', spText('open'), '#mat-i-external'), there = chHtml('a', '', spText('open'));
+      open.href = link.href;
+      there.href = link.href;
+      head.appendChild(open);
+      message.appendChild(there);
+    }
+    var close = spButton('button', '', spText('close'), '#mat-i-x');
+    close.type = 'button';
+    close.setAttribute('data-split-close', '');
+    head.appendChild(close);
+    alert.appendChild(spIcon('#mat-i-x-circle'));
+    alert.appendChild(message);
+    body.appendChild(alert);
+    spFill(split, [head, body]);
+    spState(split).live.textContent = spText('failed');
+  }
+  function spLoad(split, row, url) {
+    var s = spState(split), pane = spPane(split), seq = s.seq;
+    s.request = new AbortController();
+    split.classList.add('is-loading');
+    pane.setAttribute('aria-busy', 'true');
+    s.live.textContent = spText('loading');
+    // same-origin: a redirect to another site is an error, too
+    fetch(url.href, { mode: 'same-origin', headers: { Accept: 'text/html' }, signal: s.request.signal }).then(function (r) {
+      if (!r.ok) { throw new Error('HTTP ' + r.status); }
+      return r.text();
+    }).then(function (text) {
+      if (seq !== s.seq) { return; }
+      var page = new DOMParser().parseFromString(text, 'text/html'), from = $('.mat-split__pane', page) || page.body, head = $('.mat-split__head', from);
+      if (!head) { throw new Error('no preview'); }
+      s.request = null;
+      spFill(split, Array.prototype.slice.call(from.childNodes).map(function (n) { return doc.importNode(n, true); }));
+      s.live.textContent = spText('loaded', ($('.mat-split__title', pane) || head).textContent.trim());
+      split.dispatchEvent(new CustomEvent('mat:split-loaded', { bubbles: true, detail: { key: spKey(row), pane: pane } }));
+    }).catch(function () {
+      if (seq !== s.seq) { return; }
+      s.request = null;
+      spFail(split, row);
+    });
+  }
+  // the row is marked at once; the address and the preview follow after the wait, so keys that are held down ask for nothing
+  function spSelect(split, row, wait) {
+    var url = spUrl(row);
+    if (!url) { return false; }
+    var s = spStop(split), go = function () {
+      spWrite(split, spKey(row));
+      if (split.dispatchEvent(new CustomEvent('mat:split-select', { bubbles: true, cancelable: true, detail: { key: spKey(row), row: row, url: url.href } }))) { spLoad(split, row, url); }
+    };
+    spMark(split, row);
+    split.classList.remove('is-closed');
+    if (wait) { s.timer = setTimeout(go, wait); } else { go(); }
+    return true;
+  }
+  function spClose(split) {
+    var row = spChosen(split), pane = spPane(split), link = row && spLink(row), inside = pane.contains(doc.activeElement);
+    spStop(split).live.textContent = '';
+    spMark(split, null);
+    spWrite(split, null);
+    split.classList.add('is-closed');
+    pane.replaceChildren();
+    if (link && inside) { link.focus({ preventScroll: true }); }
+    split.dispatchEvent(new CustomEvent('mat:split-close', { bubbles: true }));
+  }
+  function initSplits(scope) {
+    var wire = function (split) {
+      var pane = spPane(split);
+      if (!pane || split._matSplit) { return; }
+      spState(split);
+      if (!pane.hasAttribute('aria-label') && !pane.hasAttribute('aria-labelledby')) { pane.setAttribute('aria-label', spText('preview')); }
+      var key = new URL(location.href).searchParams.get(spParam(split)), row = key === null ? null : spRow(split, key);
+      if (!row) { return; }
+      // the server drew the preview: only the mark is taken over; it did not: it is loaded where it can be seen
+      if ($('.mat-split__head', pane)) { spMark(split, row); } else if (spWide.matches && !split.classList.contains('is-closed')) { spSelect(split, row, 0); }
+    };
+    if (scope && scope.matches && scope.matches('[data-split]')) { wire(scope); }
+    $$('[data-split]', scope).forEach(wire);
+  }
+  doc.addEventListener('click', function (e) {
+    var t = e.target;
+    if (e.defaultPrevented || !t || !t.closest) { return; }
+    var print = t.closest('[data-print]'), close = t.closest('[data-split-close]');
+    if (print) { printPart(print.getAttribute('data-print')); return; }
+    if (close) { if (spOf(close)) { spClose(spOf(close)); } return; }
+    // a click of the keyboard (Enter) has no detail: it opens the page
+    if (e.button !== 0 || !e.detail || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !spWide.matches) { return; }
+    var row = t.closest('.mat-split__list [data-split-url]'), split = row && spOf(row);
+    if (!split) { return; }
+    // what else can be pressed in the row does what it always does, and a text that is being marked is no click
+    var on = t.closest('a, button, input, select, textarea, label, summary'), link = spLink(row);
+    if (on ? on !== link : String(window.getSelection())) { return; }
+    if (spSelect(split, row, 0)) {
+      e.preventDefault();
+      if (link) { link.focus({ preventScroll: true }); }
+    }
+  });
+  doc.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (e.defaultPrevented || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !spWide.matches || !t.closest) { return; }
+    var from = t.closest('.mat-split__list [data-split-url]'), split = from && spOf(from);
+    if (!split || openMenu || t.closest('input, select, textarea, [contenteditable]')) { return; }
+    var rows = spRows(split), to = rows[Math.max(0, Math.min(rows.length - 1, rows.indexOf(from) + (e.key === 'ArrowDown' ? 1 : -1)))];
+    e.preventDefault();
+    if (spLink(to)) { spLink(to).focus(); }
+    if (to.getAttribute('aria-current') !== 'true') { spSelect(split, to, SP_REST); }
+  });
+  // Escape in the capture phase: what is open above the list (a menu, a picker, a dialog, a row that is held) is still open now and takes it
+  doc.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !spWide.matches || openMenu || pickerOpen || searchFull || $('dialog[open]')) { return; }
+    var t = e.target, split = t.closest ? t.closest('[data-split]') : null;
+    if (!split && t === doc.body) { split = $('[data-split]'); }
+    if (!split || split.classList.contains('is-closed') || t.closest('input, select, textarea, [contenteditable]') || $('.mat-item.is-open, .mat-item.is-picked, .mat-item.is-dragging', split)) { return; }
+    spClose(split);
+  }, true);
+  var split = {
+    init: initSplits,
+    open: function (ref, key) { var s = spOf(ref), row = s && spRow(s, String(key)); return !!row && spWide.matches && spSelect(s, row, 0); },
+    close: function (ref) { var s = spOf(ref); if (s) { spClose(s); } },
+    current: function (ref) { var s = spOf(ref), row = s && spChosen(s); return row ? spKey(row) : null; }
+  };
+
+  // data-print prints the page, data-print="#id" only that element: it is marked for as long as the browser prints, and the CSS leaves out the rest
+  function printEnd() {
+    root.classList.remove('is-print-scope');
+    $$('.mat-print-target').forEach(function (el) { el.classList.remove('mat-print-target'); });
+  }
+  function printPart(target) {
+    var el = typeof target === 'string' && target ? $(target) : target;
+    printEnd();
+    if (target && !el) { return false; }
+    if (el) {
+      root.classList.add('is-print-scope');
+      el.classList.add('mat-print-target');
+      window.addEventListener('afterprint', printEnd, { once: true });
+    }
+    window.print();
+    return true;
+  }
+  // a wide chart would be made small for the paper, its letters too: while the browser prints it is drawn for the 180 mm between the margins of an A4 page
+  var PRINT_WIDTH = 640;
+  function chDrawn() { return $$('.mat-chart').map(function (fig) { return fig._matChart; }).filter(Boolean); }
+  window.addEventListener('beforeprint', function () {
+    chDraw(chDrawn().filter(function (c) { return c.size && c.size.w > PRINT_WIDTH; }), PRINT_WIDTH);
+  });
+  window.addEventListener('afterprint', function () { chDraw(chDrawn()); });
+
   // ------------------------------------------------------------------------------------------------------- init
   // a meter is filled by data: <div class="mat-meter__fill" data-value="63"> (no inline style in the markup)
   function fillMeters(scope) {
@@ -8518,12 +9484,17 @@
     initRatings();
     initTables();
     initTrees();
+    initWorktabs();
     initUploads();
     initSearches();
     initWizards();
+    initCharts();
+    initViews();
+    initSplits();
     // the saved state of the submenus is applied without animating them
     root.classList.add('mat-nav-init');
     restoreBranches();
+    markFold();
     restoreGroups();
     window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { root.classList.remove('mat-nav-init'); }); });
     fillMeters();
@@ -8547,7 +9518,7 @@
   if (doc.readyState === 'loading') { doc.addEventListener('DOMContentLoaded', init); } else { init(); }
 
   window.MatUi = {
-    version: '0.13.1',
+    version: '0.20.0',
     dialog: { open: openDialog, close: closeDialog },
     confirm: confirmDialog,
     alert: alertDialog,
@@ -8557,7 +9528,7 @@
     scheme: { get: currentScheme, set: function (name) { applyScheme(name); } },
     accent: { set: setAccent, custom: customAccent },
     scrollspy: { update: updateSpy },
-    nav: { set: setNavSet, branch: function (key, open) { var b = $('[data-nav-branch="' + key + '"]'); if (b) { setBranch(b, open !== false, true); } } },
+    nav: { set: setNavSet, branch: function (key, open) { var b = $('[data-nav-branch="' + key + '"]'); if (b) { setBranch(b, open !== false, true); } }, fold: function (on) { foldNav(on !== false); }, folded: navFolded },
     picker: { init: initPickers, close: closePicker, setSlots: setSlots, slotsFailed: slotsFailed, set: pickerSet, addOption: pickerAddOption, suggest: pickerSuggest },
     slider: { init: initSliders, update: slUpdate },
     otp: { init: initOtps, clear: otpClear, focus: otpFocusFirst, setInvalid: otpSetInvalid, value: otpValue },
@@ -8568,10 +9539,15 @@
     itemlist: { init: initItemLists, close: function () { ilCloseAll(); }, open: function (item, side) { if (item && item._matSlide) { ilOpen(item, side === 'start' ? 'start' : 'end'); } } },
     rating: { init: initRatings, get: ratGet, set: ratSet },
     tree: tree,
+    worktabs: { init: initWorktabs, select: function (el) { return wtSelect(el); }, close: function (el) { return wtClose(el); } },
     upload: { init: initUploads, files: upFiles, add: upAddFiles, remove: upRemoveFile, clear: upClearFiles, setProgress: upSetProgress, setError: upSetError },
     search: search,
     wizard: wizard,
+    chart: chart,
+    views: views,
+    split: split,
+    print: printPart,
     appMenu: appMenu,
-    refresh: function (scope) { refreshDependents(scope); fillMeters(scope); initForms(scope); applyColours(scope); initPickers(scope); initOtps(scope); initCalendars(scope); initCarousels(scope); initSchedules(scope); initItemLists(scope); initRatings(scope); initTables(scope); initTrees(scope); initUploads(scope); initSearches(scope); initWizards(scope); restoreGroups(scope); }
+    refresh: function (scope) { refreshDependents(scope); fillMeters(scope); initForms(scope); applyColours(scope); initPickers(scope); initOtps(scope); initCalendars(scope); initCarousels(scope); initSchedules(scope); initItemLists(scope); initRatings(scope); initTables(scope); initTrees(scope); initWorktabs(scope); markFold(); initUploads(scope); initSearches(scope); initWizards(scope); initCharts(scope); initViews(scope); initSplits(scope); restoreGroups(scope); }
   };
 })();

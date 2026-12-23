@@ -1,4 +1,4 @@
-/* MatUi 0.13.1 (b027825551) - build local-20261202 - bundled from matui.tokens.css, matui.base.css, matui.shell.css, matui.controls.css, matui.forms.css, matui.pickers.css, matui.lists.css, matui.dialogs.css, matui.layout.css, matui.apps.css */
+/* MatUi 0.20.0 (480d0ed8ae) - build release matui-v0.20.0 - bundled from matui.tokens.css, matui.base.css, matui.shell.css, matui.controls.css, matui.forms.css, matui.pickers.css, matui.lists.css, matui.dialogs.css, matui.layout.css, matui.apps.css */
 /* ==========================================================================
    MatUi · tokens
    The single source of the look of every Mat app. Components use only these custom properties, never a raw colour.
@@ -154,9 +154,12 @@
    Opt-in: <html data-density="compact">. Absent or any other value is the look above. For an app whose pages are dense - a back
    office with a long menu, many fields, long tables (MatCMS, Matmon) - where the default air is made for a sparse page. It
    changes sizes only: the menu is narrower, the top bar lower, the body type 14 px and the page padding smaller; with a MOUSE the
-   controls are 34 px, the menu rows 32 px and the table cells tighter (those two as rules in matui.shell.css / matui.lists.css,
-   so the component properties stay the app's to set). A touch screen keeps the 44 px targets above (MOBILE-04)
-   and its 16 px field type (MOBILE-06); nothing is ever under 32 px. The rules for the menu's own spacing are in matui.shell.css. */
+   controls are 34 px, the menu rows 32 px, the headings a step smaller and cards, tables, lists, forms, dialogs and pickers tighter. All
+   but the tokens here are rules that stand next to the component they belong to ("Density compact" in the parts), in :where(), so the
+   component properties stay the app's to set and a variant (--sm, --lg, --compact) still wins. A new component with air of its own gets
+   its line there; do not change the space or type scale here for it: the sizes of MatDesktop are made from these blocks (tools/desktop.js).
+   A touch screen keeps the 44 px targets above (MOBILE-04) and its 16 px field type (MOBILE-06); no control is under 32 px (the
+   buttons inside a segmented control or a stacked stepper are parts of one). */
 :root[data-density="compact"] {
   --mat-nav-w: 236px;
   --mat-topbar-h: 52px;
@@ -575,6 +578,61 @@
 }
 
 /* ==========================================================================
+   On paper (SHELL-23): the light set on white, whatever the screen shows: dark, a look or a colour scheme. No shadow, no glow, no tint of the page.
+   The selector is :root:not(#mat-print) for its weight: a brand, a look and a scheme are written for the screen. What hides the frame is at the end of matui.layout.css.
+   ========================================================================== */
+@media print {
+  :root:not(#mat-print) {
+    color-scheme: light;
+    --mat-bg: #ffffff;
+    --mat-bg-2: #ffffff;
+    --mat-surface: #ffffff;
+    --mat-surface-2: #faf9f7;
+    --mat-surface-3: #efeeea;
+    --mat-glass: #ffffff;
+    --mat-nav-bg: #ffffff;
+    --mat-border: rgba(31, 30, 27, .22);
+    --mat-border-strong: rgba(31, 30, 27, .45);
+    --mat-text: #1f1e1b;
+    --mat-text-muted: #5d5b55;
+    --mat-text-faint: #85827a;
+    --mat-accent-text-keep: 100%;
+    --mat-thumb: #ffffff;
+    --mat-danger: #d92d4a;
+    --mat-danger-bg: rgba(217, 45, 74, .10);
+    --mat-danger-text: #b3203b;
+    --mat-on-danger: #ffffff;
+    --mat-success: #0f9d58;
+    --mat-success-bg: rgba(15, 157, 88, .12);
+    --mat-success-text: #0b7a44;
+    --mat-warning: #c47500;
+    --mat-warning-bg: rgba(245, 158, 11, .16);
+    --mat-warning-text: #8a5200;
+    --mat-info: #2563eb;
+    --mat-info-bg: rgba(37, 99, 235, .10);
+    --mat-info-text: #1d4fc4;
+    --mat-shadow-1: none;
+    --mat-shadow-2: none;
+    --mat-shadow-3: none;
+    --mat-shadow-primary: none;
+    --mat-shadow-logo: none;
+    --mat-shadow-field: none;
+    --mat-canvas: none;
+  }
+
+  :root:not(#mat-print),
+  :root:not(#mat-print) [data-app] {
+    --mat-accent: var(--mat-app-accent, #5b5fe6);
+    --mat-accent-hover: color-mix(in oklab, var(--mat-accent) 86%, black);
+    --mat-accent-active: color-mix(in oklab, var(--mat-accent) 74%, black);
+    --mat-accent-soft: color-mix(in srgb, var(--mat-accent) 11%, transparent);
+    --mat-accent-soft-strong: color-mix(in srgb, var(--mat-accent) 19%, transparent);
+    --mat-accent-text: color-mix(in oklab, var(--mat-app-accent-text, color-mix(in oklab, var(--mat-accent) 78%, black)) var(--mat-accent-text-keep, 100%), var(--mat-text));
+    --mat-on-accent: var(--mat-app-on-accent, #ffffff);
+  }
+}
+
+/* ==========================================================================
    MatUi · base
    Reset, typography, focus, selection, scrollbars and the few utilities every page may use.
    ========================================================================== */
@@ -602,6 +660,12 @@ h1, h2, h3, h4, h5, h6 { margin: 0; font-weight: 650; line-height: var(--mat-lh-
 h1 { font-size: var(--mat-fs-2xl); }
 h2 { font-size: var(--mat-fs-xl); }
 h3 { font-size: var(--mat-fs-lg); }
+/* Density compact with a mouse: headings a step smaller, next to a body type of 14 px (rules, not tokens: the type scale itself stays, and with it the desktop programs) */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) h1 { font-size: 1.375rem; }
+  :where(:root[data-density="compact"]) h2 { font-size: 1.125rem; }
+  :where(:root[data-density="compact"]) h3 { font-size: 1rem; }
+}
 h4, h5, h6 { font-size: var(--mat-fs-md); }
 p { margin: 0 0 var(--mat-space-3); }
 p:last-child { margin-bottom: 0; }
@@ -692,7 +756,7 @@ kbd {
   border: 0;
 }
 .mat-hide-sm { }
-@media (max-width: 720px) { .mat-hide-sm { display: none !important; } }
+@media screen and (max-width: 720px) { .mat-hide-sm { display: none !important; } }
 
 /* ---- Icons: inline SVG from the sprite, sized by the font ---- */
 .mat-icon {
@@ -913,6 +977,7 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
 .mat-nav__branch.is-current > .mat-nav__parent { color: var(--mat-accent-text); }
 /* the sum of the children's badges stands in for them while the branch is closed */
 .mat-nav__branch.is-open > .mat-nav__parent .mat-nav__badge--sum { display: none; }
+.mat-nav__branch.is-open > .mat-nav__parent .mat-nav__badge--sum + .mat-nav__chev { margin-left: auto; }
 .mat-nav__sub {
   display: grid;
   grid-template-rows: 0fr;
@@ -952,6 +1017,11 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
 .mat-switcher:hover, .mat-switcher[aria-expanded="true"] { background: var(--mat-surface-2); border-color: var(--mat-text-faint); }
 .mat-switcher__icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--mat-radius-sm); background: var(--mat-surface-3); color: var(--mat-accent-text); }
 .mat-switcher__icon .mat-icon { font-size: 1.1rem; }
+/* Density compact with a mouse: the row of the switcher is as high as the row of the account */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-switcher { gap: 10px; padding: 4px 8px; }
+  :where(:root[data-density="compact"]) .mat-switcher__icon { width: 28px; height: 28px; }
+}
 .mat-switcher__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .mat-switcher__text small { font-size: var(--mat-fs-xs); color: var(--mat-text-muted); }
 .mat-switcher__name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -965,6 +1035,10 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
 .mat-menu__item[aria-checked="true"] .mat-menu__check { visibility: visible; }
 .mat-menu__item .mat-nav__badge + .mat-menu__check { margin-left: var(--mat-space-2); }
 .mat-menu__item > span:not([class]) { flex: 1 1 auto; }
+
+/* ---- A search field and a tree in the menu (LIST-17): the user's own things below the items of the app (folders, servers, notebooks). The tree is a mat-tree with mat-tree--nav. ---- */
+.mat-nav__find { flex: none; padding: var(--mat-space-3) 0 var(--mat-space-1); }
+.mat-nav__find .mat-input-icon { display: flex; }
 
 /* The switcher at the foot of the menu (SHELL-15), directly above the user; the foot keeps its order whatever order the markup has. */
 .mat-nav__switch--foot { padding: 0; }
@@ -1021,6 +1095,8 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
   font-size: var(--mat-fs-sm);
   font-weight: 650;
 }
+/* Density compact: here and not with the rules of the menu, so that the sizes below (--sm, --lg, --xl) still win. */
+:where(:root[data-density="compact"]) .mat-avatar { width: 28px; height: 28px; font-size: var(--mat-fs-xs); }
 .mat-avatar--lg { width: 56px; height: 56px; font-size: var(--mat-fs-xl); }
 .mat-user__text { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .mat-user__name { font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1153,6 +1229,76 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
   .mat-topbar__search .mat-search:not(.is-full) .mat-search__open { display: inline-flex; }
 }
 
+/* ---- Open things as tabs (SHELL-21): documents, connections, terminals that stay open while the user goes from one to the other. The strip stands in the header bar,
+   in the place of the breadcrumb. A tab is a box with two buttons beside each other: the tab itself and its X.
+     <header class="mat-topbar mat-topbar--tabs"> burger or fold button, .mat-worktabs, the button that opens one more, .mat-topbar__tools, .mat-topbar__actions
+   The tabs shrink to a least width, then the strip scrolls; the button beside it stays where it is. ---- */
+/* @prop worktabs | --mat-worktabs-tab-max-width | length | 220px | Greatest width of a tab; a longer name ends in dots. */
+/* @prop worktabs | --mat-worktabs-tab-min-width | length | 132px | Width to which the tabs shrink before the strip scrolls. */
+/* @prop worktabs | --mat-worktabs-radius | length | var(--mat-radius) | Corner radius of a tab. */
+.mat-topbar--tabs { gap: var(--mat-space-1); }
+.mat-worktabs {
+  display: flex; align-items: center; gap: var(--mat-space-1);
+  flex: 0 1 auto; min-width: 0; height: var(--mat-topbar-h);
+  padding: 0 var(--mat-space-1);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.mat-worktabs::-webkit-scrollbar { display: none; }
+.mat-worktab {
+  position: relative; display: flex; align-items: center;
+  flex: 0 1 auto; min-width: var(--mat-worktabs-tab-min-width, 132px); max-width: var(--mat-worktabs-tab-max-width, 220px);
+  height: var(--mat-control-h);
+  border-radius: var(--mat-worktabs-radius, var(--mat-radius));
+  color: var(--mat-text-muted);
+  transition: background var(--mat-dur-fast) var(--mat-ease), color var(--mat-dur-fast) var(--mat-ease);
+}
+.mat-worktab:hover { background: var(--mat-surface-3); color: var(--mat-text); }
+/* the tab in front lies on the bar like a card on the page */
+.mat-worktab.is-active { background: var(--mat-surface); color: var(--mat-text); box-shadow: 0 0 0 1px var(--mat-border), var(--mat-shadow-1); }
+.mat-worktab.is-active .mat-worktab__main > .mat-icon { color: var(--mat-accent-text); }
+.mat-worktab__main {
+  display: flex; align-items: center; gap: var(--mat-space-2);
+  flex: 1 1 auto; min-width: 0; height: 100%;
+  padding: 0 var(--mat-space-3);
+  border: 0; border-radius: inherit; background: transparent;
+  color: inherit; font: inherit; font-size: var(--mat-fs-sm); font-weight: 560; text-align: left; text-decoration: none; cursor: pointer;
+}
+.mat-worktab__main:hover { color: inherit; text-decoration: none; }
+.mat-worktab__main:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--mat-accent) 70%, transparent); }
+.mat-worktab__main:has(+ .mat-worktab__close) { padding-right: var(--mat-space-1); }
+.mat-worktab__title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The state of what is open: a dot after the name, with its words for screen readers inside (COLOR-04) */
+.mat-worktab__state { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--mat-text-faint); }
+.mat-worktab__state--ok { background: var(--mat-success); }
+.mat-worktab__state--warn { background: var(--mat-warning); }
+.mat-worktab__state--error { background: var(--mat-danger); }
+.mat-worktab__state--busy { background: var(--mat-warning); animation: mat-pulse 1.2s ease-in-out infinite; }
+.mat-worktab__close {
+  display: inline-grid; flex: none; place-items: center;
+  width: 22px; height: 22px; margin-right: 6px; padding: 0;
+  border: 0; border-radius: var(--mat-radius-sm); background: transparent; color: var(--mat-text-muted); cursor: pointer;
+}
+.mat-worktab__close:hover { background: var(--mat-surface-3); color: var(--mat-text); }
+.mat-worktab:not(.is-active) .mat-worktab__close:hover { background: var(--mat-surface); }
+.mat-worktab__close > .mat-icon { font-size: 14px; }
+/* A place that is always there (the start page): first, as wide as its name, without an X */
+.mat-worktab--fixed { flex: none; min-width: 0; }
+/* What the thing in front can do, at the end of the bar: icon buttons in groups with a line between them. Before the icons of the whole app (SHELL-17), whatever the markup says. */
+.mat-topbar__tools { order: 1; display: flex; flex: none; align-items: center; gap: 2px; margin-left: auto; }
+.mat-topbar__tools ~ .mat-topbar__actions, .mat-topbar:has(> .mat-topbar__tools) > .mat-topbar__actions { margin-left: 0; }
+.mat-topbar__tools > .mat-btn { position: relative; }
+.mat-topbar__sep { flex: none; width: 1px; height: 18px; margin: 0 6px; background: var(--mat-border-strong); }
+/* The button that folds the menu to its icons (SHELL-22) stands where the burger stands on a phone; there the burger takes its place. */
+.mat-topbar > .mat-topbar__fold { flex: none; margin-left: calc(var(--mat-space-2) * -1); color: var(--mat-text-muted); }
+@media (pointer: coarse) {
+  .mat-worktab { min-width: max(var(--mat-worktabs-tab-min-width, 132px), 156px); height: 44px; }
+  .mat-worktab--fixed { min-width: 44px; }
+  .mat-worktab__close { width: 44px; height: 44px; margin-right: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .mat-worktab__state--busy { animation: none; } }
+
 .mat-page {
   width: 100%;
   max-width: var(--mat-content-max);
@@ -1174,6 +1320,11 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
 .mat-section { display: flex; flex-direction: column; gap: var(--mat-space-4); }
 .mat-section__head { display: flex; flex-direction: column; gap: var(--mat-space-1); }
 .mat-section__lead { color: var(--mat-text-muted); max-width: 70ch; }
+/* Density compact with a mouse: less air between the blocks of a page */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-page { gap: var(--mat-space-5); }
+  :where(:root[data-density="compact"]) .mat-section { gap: var(--mat-space-3); }
+}
 
 /* ---- Footer (SHELL-18): after the content, in the scrolling area; legal links on one side, who made it on the other ---- */
 .mat-footer {
@@ -1211,6 +1362,7 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
   /* The drawer and its backdrop cover the top bar (which has the burger): the logo stays visible above the items, and the X closes it. */
   .mat-backdrop { z-index: calc(var(--mat-z-topbar) + 1); }
   .mat-nav__brand > .mat-nav__close { display: inline-flex; }
+  .mat-topbar > .mat-topbar__fold { display: none; }
   .mat-nav {
     position: fixed;
     z-index: calc(var(--mat-z-topbar) + 2);
@@ -1278,7 +1430,6 @@ html.mat-lock { overflow: hidden; }
 :root[data-density="compact"] .mat-nav__list > li:first-child.mat-nav__group { padding-top: 4px; }
 :root[data-density="compact"] .mat-nav__foot { padding: 8px 8px calc(8px + var(--mat-safe-bottom)); gap: 4px; }
 :root[data-density="compact"] .mat-user { min-height: var(--mat-control-h); padding: 4px 8px; gap: 10px; }
-:root[data-density="compact"] .mat-avatar { width: 28px; height: 28px; font-size: var(--mat-fs-xs); }
 :root[data-density="compact"] .mat-page { padding-top: var(--mat-space-5); }
 /* the rows of the menu with a mouse - :where() keeps the weight of .mat-nav__item, so an app's --mat-nav-item-* still applies */
 @media (pointer: fine) {
@@ -1287,6 +1438,37 @@ html.mat-lock { overflow: hidden; }
     min-height: var(--mat-nav-item-height, 32px);
     padding: 0 var(--mat-nav-item-pad-x, 10px);
   }
+}
+
+/* ---- The menu as a rail (SHELL-22): folded to its icons to give the content the room. data-nav="rail" on <html>, set by the button data-nav-fold and remembered per app
+   (matui.boot.js sets it before the page is drawn). Every item keeps its name for screen readers and gets it as a tooltip; what cannot be an icon is left out: the headings
+   become a line, a count becomes a dot, the search and the tree of the menu are gone until the menu is unfolded, and a parent unfolds it. Below 901 px the menu is the drawer
+   and never a rail. ---- */
+/* @prop nav | --mat-nav-rail-width | length | 60px | Width of the menu when it is folded to its icons. */
+@media (min-width: 901px) {
+  :root[data-nav="rail"] .mat-app { grid-template-columns: var(--mat-nav-rail-width, 60px) minmax(0, 1fr); }
+  :root[data-nav="rail"] .mat-nav__brand { justify-content: center; padding-inline: 0; }
+  :root[data-nav="rail"] .mat-nav__scroll { scrollbar-width: none; }
+  :root[data-nav="rail"] :is(.mat-nav__brand a > span:last-child, .mat-nav__item > span:not([class]), .mat-switcher__text, .mat-user__text) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  :root[data-nav="rail"] :is(.mat-nav__find, .mat-nav .mat-tree, .mat-nav__chev, .mat-nav__sub, .mat-nav__group > *, .mat-switcher__chev, .mat-user__chev, .mat-nav__version, .mat-nav__badge--plain) { display: none; }
+  :root[data-nav="rail"] :is(.mat-nav__item, .mat-switcher, .mat-user) { justify-content: center; gap: 0; padding-inline: 0; }
+  :root[data-nav="rail"] .mat-user { flex: none; width: 100%; }
+  :root[data-nav="rail"] .mat-switcher { min-height: var(--mat-control-h); padding-block: 0; }
+  :root[data-nav="rail"] .mat-switcher__icon { background: transparent; }
+  :root[data-nav="rail"] .mat-nav__account { flex-direction: column; }
+  /* a heading is the line between two groups, the first one is nothing */
+  :root[data-nav="rail"] .mat-nav__group { height: 1px; margin: var(--mat-space-2) var(--mat-space-2); padding: 0; overflow: hidden; background: var(--mat-border); font-size: 0; }
+  :root[data-nav="rail"] .mat-nav__list > .mat-nav__group:first-child { visibility: hidden; margin-block: 0; }
+  /* a count is a dot at the corner of the icon; a neutral number asks for nothing and is left out */
+  :root[data-nav="rail"] .mat-nav__item > .mat-nav__badge { position: absolute; top: 5px; left: calc(50% + 5px); min-width: 0; width: 9px; height: 9px; margin: 0; padding: 0; overflow: hidden; font-size: 0; box-shadow: 0 0 0 2px var(--mat-nav-bg); }
+  :root[data-nav="rail"] .mat-nav__badge--warn { background: var(--mat-warning); }
+  :root[data-nav="rail"] .mat-nav__badge--ok { background: var(--mat-success); }
+  :root[data-nav="rail"] .mat-nav__badge--info { background: var(--mat-info); }
+  /* the parent of the current page stands in for it */
+  :root[data-nav="rail"] .mat-nav__branch.is-current > .mat-nav__parent { background: var(--mat-accent-soft-strong); }
+  :root[data-nav="rail"] .mat-nav__branch.is-current > .mat-nav__parent > .mat-icon { color: var(--mat-accent-text); }
 }
 
 /* ==========================================================================
@@ -1374,6 +1556,10 @@ html.mat-lock { overflow: hidden; }
   margin-top: var(--mat-space-2);
   border-top: 1px solid var(--mat-border);
 }
+/* Density compact with a mouse: the row stands closer to its form */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-btn-row { padding-top: var(--mat-space-4); margin-top: var(--mat-space-1); }
+}
 .mat-btn-row > .mat-btn, .mat-actions > .mat-btn { order: 1; }
 .mat-btn-row > .mat-btn--primary, .mat-actions > .mat-btn--primary { order: 0; }
 .mat-btn-row > .mat-btn--danger, .mat-btn-row > .mat-btn--end, .mat-actions > .mat-btn--danger, .mat-actions > .mat-btn--end { order: 3; }
@@ -1411,6 +1597,13 @@ html.mat-lock { overflow: hidden; }
 .mat-card__foot { padding: var(--mat-card-head-pad-y, var(--mat-space-4)) var(--mat-card-pad, var(--mat-space-6)); border-top: 1px solid var(--mat-border); }
 .mat-card--flush > .mat-card__body { padding: 0; }
 @media (max-width: 600px) { .mat-card__head, .mat-card__body, .mat-card__foot { padding-inline: var(--mat-card-pad, var(--mat-space-5)); } }
+/* Density compact with a mouse: a card with the padding of a table cell, near enough (an app's --mat-card-* still apply) */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-card__head { gap: 10px; }
+  :where(:root[data-density="compact"]) :is(.mat-card__head, .mat-card__foot) { padding: var(--mat-card-head-pad-y, 10px) var(--mat-card-pad, var(--mat-space-4)); }
+  :where(:root[data-density="compact"]) .mat-card__body { padding: var(--mat-card-pad, var(--mat-space-4)); }
+  :where(:root[data-density="compact"]) .mat-card__title { font-size: 1rem; }
+}
 
 a.mat-card, .mat-card--link { display: block; color: inherit; text-decoration: none; transition: border-color var(--mat-dur) var(--mat-ease), background var(--mat-dur) var(--mat-ease); }
 a.mat-card:hover, .mat-card--link:hover { border-color: var(--mat-text-faint); background: var(--mat-surface-2); text-decoration: none; }
@@ -1488,6 +1681,10 @@ a.mat-card:hover, .mat-card--link:hover { border-color: var(--mat-text-faint); b
   background: var(--mat-info-bg); color: var(--mat-info-text);
 }
 .mat-alert > .mat-icon { margin-top: 2px; font-size: 1.15rem; }
+/* Density compact with a mouse: a message is one row of 40 px */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-alert { gap: var(--mat-alert-gap, 10px); padding: var(--mat-alert-pad-y, var(--mat-space-2)) var(--mat-alert-pad-x, var(--mat-space-3)); }
+}
 .mat-alert--info { background: var(--mat-info-bg); color: var(--mat-info-text); }
 .mat-alert__body { flex: 1 1 auto; min-width: 0; color: var(--mat-text); }
 .mat-alert__body strong { color: inherit; }
@@ -1539,10 +1736,20 @@ a.mat-card:hover, .mat-card--link:hover { border-color: var(--mat-text-faint); b
 .mat-empty { display: flex; flex-direction: column; align-items: center; gap: var(--mat-space-3); padding: var(--mat-space-12) var(--mat-space-6); text-align: center; color: var(--mat-text-muted); }
 .mat-empty__icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--mat-accent-soft); color: var(--mat-accent-text); font-size: 1.8rem; }
 .mat-empty__title { font-size: var(--mat-fs-lg); font-weight: 650; color: var(--mat-text); }
+/* Density compact with a mouse: an empty list does not fill the page */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-empty { padding: var(--mat-space-8) var(--mat-space-5); }
+  :where(:root[data-density="compact"]) .mat-empty__icon { width: 48px; height: 48px; font-size: 1.4rem; }
+  :where(:root[data-density="compact"]) .mat-empty__title { font-size: 1rem; }
+}
 
 /* The label column is 200 px (or 40 % of a narrow list) and grows with the longest label; the value keeps at least 40 %, so a long label wraps
    instead of pushing the value out, and a list in a narrow card (a side panel, a two-column grid on a tablet) still has room for its values. */
 .mat-kv { display: grid; grid-template-columns: minmax(min(200px, 40%), max-content) minmax(40%, 1fr); gap: var(--mat-space-3) var(--mat-space-5); margin: 0; }
+/* Density compact with a mouse: names and values closer */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-kv { gap: var(--mat-space-2) var(--mat-space-4); }
+}
 .mat-kv dt { color: var(--mat-text-muted); min-width: 0; overflow-wrap: anywhere; }
 .mat-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .mat-kv { grid-template-columns: minmax(0, 1fr); gap: 2px; } .mat-kv dd { margin-bottom: var(--mat-space-3); } }
@@ -1576,6 +1783,9 @@ a.mat-card:hover, .mat-card--link:hover { border-color: var(--mat-text-faint); b
 @keyframes mat-shimmer { to { background-position: -200% 0; } }
 
 .mat-divider { border: 0; border-top: 1px solid var(--mat-border); margin: var(--mat-space-4) 0; }
+/* With a word in the middle ("or", between two ways to sign in): a div with the text in a span, not an hr. */
+.mat-divider--text { display: flex; align-items: center; gap: var(--mat-space-3); border-top: 0; margin: 0; color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }
+.mat-divider--text::before, .mat-divider--text::after { content: ""; flex: 1; border-top: 1px solid var(--mat-border-strong); }
 
 /* Steps of a wizard. */
 .mat-steps { display: flex; gap: var(--mat-space-2); list-style: none; }
@@ -1679,6 +1889,11 @@ a.mat-card:hover, .mat-card--link:hover { border-color: var(--mat-text-faint); b
 .mat-accordion__item[open] > summary .mat-accordion__chev, .mat-collapse[open] > summary .mat-accordion__chev { transform: rotate(180deg); }
 .mat-accordion__item[open] > summary { color: var(--mat-accent-text); }
 .mat-accordion__body { padding: 0 var(--mat-space-5) var(--mat-space-5); color: var(--mat-text); }
+/* Density compact with a mouse: rows of 40 px (the folded text of mat-collapse below keeps its own) */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) :is(.mat-accordion__item, .mat-collapse) > summary { padding: var(--mat-space-2) var(--mat-space-4); }
+  :where(:root[data-density="compact"]) .mat-accordion__body { padding: 0 var(--mat-space-4) var(--mat-space-4); }
+}
 .mat-collapse > summary { padding-inline: 0; min-height: var(--mat-control-h); color: var(--mat-accent-text); width: fit-content; }
 .mat-collapse > .mat-accordion__body { padding-inline: 0; }
 
@@ -1693,6 +1908,10 @@ a.mat-listgroup__item:hover, button.mat-listgroup__item:hover { background: var(
 .mat-listgroup__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .mat-listgroup__text small { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }
 .mat-listgroup__item > .mat-icon { color: var(--mat-text-muted); font-size: 1.2rem; }
+/* Density compact with a mouse: rows as high as the rows of a table */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-listgroup__item { min-height: var(--mat-control-h); padding: var(--mat-space-2) var(--mat-space-4); }
+}
 .mat-listgroup__item.is-active > .mat-icon { color: inherit; }
 .mat-listgroup--flush { border: 0; border-radius: 0; background: transparent; }
 .mat-listgroup--flush .mat-listgroup__item { padding-inline: 0; }
@@ -1750,6 +1969,11 @@ a.mat-listgroup__item:hover, button.mat-listgroup__item:hover { background: var(
 .mat-stats > .mat-stat > .mat-stat__value { font-size: var(--mat-fs-xl); line-height: var(--mat-lh-tight); overflow-wrap: anywhere; }
 .mat-stats > .mat-stat > .mat-stat__delta { font-weight: 500; }
 .mat-stats > .mat-stat > .mat-stat__icon { position: absolute; top: var(--mat-space-3); right: var(--mat-space-3); font-size: 1.05rem; color: var(--mat-text-faint); }
+/* Density compact with a mouse: flatter tiles */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-stats > .mat-stat { padding: var(--mat-space-2) var(--mat-space-3); }
+  :where(:root[data-density="compact"]) .mat-stats > .mat-stat > .mat-stat__icon { top: 10px; }
+}
 .mat-stats > .mat-stat:has(> .mat-stat__icon) > .mat-stat__label { padding-right: var(--mat-space-6); }
 .mat-stat--danger { --mat-stat-tone: var(--mat-danger); --mat-stat-tint: var(--mat-danger-bg); --mat-stat-text: var(--mat-danger-text); }
 .mat-stat--warning { --mat-stat-tone: var(--mat-warning); --mat-stat-tint: var(--mat-warning-bg); --mat-stat-text: var(--mat-warning-text); }
@@ -1773,6 +1997,99 @@ a.mat-listgroup__item:hover, button.mat-listgroup__item:hover { background: var(
 @media (max-width: 340px) {
   .mat-stats { grid-template-columns: minmax(0, 1fr); }
   .mat-stats > .mat-stat:last-child:nth-child(odd) { grid-column-end: auto; }
+}
+
+/* ---- Chart (TABLE-06): bars, lines or a ring that the script draws from the table in the figure; without the script there is the table. Flat: no shadow and no gradient. The colour of a
+   series is one of four tokens by its number (data-series), of a ring also two lighter steps of the accent; the text is always in the colours of text, and the order, the legend, the dashes
+   of a line, the line of values and the table say what the colour says (COLOR-04). The parts of the figure are rows of one grid; the button of the table stays in the first one. ---- */
+/* @prop chart | --mat-chart-height | length | 220px | Height of the drawing of a chart, without its title and legend (a small chart has 7/11 of it, 140 px). */
+/* @prop chart | --mat-chart-bar-gap | length | 2px | Space between two bars of a group and between two parts of a stacked bar. */
+.mat-chart { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--mat-space-5); align-items: start; min-width: 0; margin: 0; }
+.mat-chart > * { grid-column: 1 / -1; min-width: 0; }
+.mat-chart__title, .mat-chart__toggle { grid-row: 1; }
+.mat-chart__title { align-self: center; padding: var(--mat-space-1) calc(var(--mat-control-h-sm) + var(--mat-space-2)) var(--mat-space-1) 0; font-weight: 600; }
+.mat-chart__toggle { justify-self: end; color: var(--mat-text-muted); }
+.mat-chart__legend { display: flex; flex-wrap: wrap; gap: var(--mat-space-1) var(--mat-space-4); margin: 0; padding: var(--mat-space-1) 0; list-style: none; color: var(--mat-text-muted); font-size: var(--mat-fs-xs); }
+.mat-chart__legend > li { display: inline-flex; align-items: center; gap: var(--mat-space-2); min-width: 0; overflow-wrap: anywhere; }
+/* a chart whose title is only for a screen reader (the card around it has the visible one): the legend stands beside the button */
+.mat-chart:not([data-chart="ring"]) > .mat-chart__title.mat-sr-only ~ .mat-chart__legend { grid-row: 1; align-self: center; padding-right: calc(var(--mat-control-h-sm) + var(--mat-space-2)); }
+/* the drawing is 4 px wider than its room on both sides and leaves them free (CH_EDGE in the script): its ring of focus does not touch what is drawn */
+.mat-chart__plot { display: block; width: calc(100% + 8px); height: var(--mat-chart-height, 220px); margin: var(--mat-space-2) -4px 0; column-gap: var(--mat-chart-bar-gap, 2px); overflow: visible; }
+.mat-chart--sm > .mat-chart__plot { height: calc(var(--mat-chart-height, 220px) * 7 / 11); }
+/* The values of the chosen category. Its room is the one of the longest text (data-room), so nothing below it moves. */
+.mat-chart__readout { display: grid; min-height: 1lh; margin: var(--mat-space-1) 0 0; color: var(--mat-text-muted); font-size: var(--mat-fs-sm); font-variant-numeric: tabular-nums; }
+.mat-chart__readout::before { content: attr(data-room); font-weight: 600; visibility: hidden; }
+.mat-chart__readout > span, .mat-chart__readout::before { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
+.mat-chart__readout strong { color: var(--mat-text); font-weight: 600; }
+
+/* the colour of a series, on what is drawn and on its key in the legend */
+.mat-chart [data-series="1"] { --mat-chart-ink: var(--mat-accent); }
+.mat-chart [data-series="2"] { --mat-chart-ink: var(--mat-border-strong); }
+.mat-chart [data-series="3"] { --mat-chart-ink: var(--mat-info); }
+.mat-chart [data-series="4"] { --mat-chart-ink: var(--mat-warning); }
+.mat-chart [data-series="5"] { --mat-chart-ink: color-mix(in srgb, var(--mat-accent) 55%, var(--mat-surface)); }
+.mat-chart [data-series="6"] { --mat-chart-ink: color-mix(in srgb, var(--mat-accent) 28%, var(--mat-surface)); }
+/* a period that is still running is the tint of its series; the grey one is light already and loses less */
+.mat-chart .is-partial { --mat-chart-tint: 45%; }
+.mat-chart .is-partial[data-series="2"] { --mat-chart-tint: 75%; }
+.mat-chart__bar, .mat-chart__seg, .mat-chart__dot { fill: var(--mat-chart-ink); }
+.mat-chart__bar.is-partial, .mat-chart__seg.is-partial, .mat-chart__dot.is-partial { fill: color-mix(in srgb, var(--mat-chart-ink) var(--mat-chart-tint), var(--mat-surface)); }
+.mat-chart__bar { rx: var(--mat-radius-xs); }
+.mat-chart__seg, .mat-chart__dot { stroke: var(--mat-surface); stroke-width: 2px; }
+.mat-chart__line { fill: none; stroke: var(--mat-chart-ink); stroke-width: 2px; stroke-linejoin: round; }
+.mat-chart__line.is-partial { stroke: color-mix(in srgb, var(--mat-chart-ink) var(--mat-chart-tint), var(--mat-surface)); }
+.mat-chart__line[data-series="3"] { stroke-dasharray: 6 3; }
+.mat-chart__line[data-series="4"] { stroke-dasharray: 2 2; }
+.mat-chart__area { fill: color-mix(in srgb, var(--mat-chart-ink) 14%, transparent); }
+.mat-chart__grid { stroke: var(--mat-border); shape-rendering: crispEdges; }
+.mat-chart__axis { fill: var(--mat-text-muted); font-size: var(--mat-fs-xs); font-variant-numeric: tabular-nums; }
+line.mat-chart__axis { stroke: var(--mat-border-strong); shape-rendering: crispEdges; }
+.mat-chart__axis.is-current { fill: var(--mat-text); font-weight: 600; }
+.mat-chart__total { fill: var(--mat-text); font-size: var(--mat-fs-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mat-chart__band { fill: var(--mat-accent-soft); rx: var(--mat-radius-xs); }
+
+/* the key of a colour: a square, of a line a piece of the line; a mode with forced colours leaves it as it is */
+.mat-chart__key { flex: none; width: 10px; height: 10px; border-radius: var(--mat-radius-xs); background: var(--mat-chart-ink); forced-color-adjust: none; }
+.mat-chart__key.is-partial { background: color-mix(in srgb, var(--mat-chart-ink) var(--mat-chart-tint), var(--mat-surface)); }
+.mat-chart[data-chart="line"] .mat-chart__key { width: 16px; height: 0; border-top: 2px solid var(--mat-chart-ink); border-radius: 0; background: none; }
+.mat-chart[data-chart="line"] .mat-chart__key[data-series="3"] { border-top-style: dashed; }
+.mat-chart[data-chart="line"] .mat-chart__key[data-series="4"] { border-top-style: dotted; }
+.mat-chart[data-chart="line"] .mat-chart__key.is-partial { border-top-color: color-mix(in srgb, var(--mat-chart-ink) var(--mat-chart-tint), var(--mat-surface)); }
+
+/* A ring and its legend stand side by side while both have room, and one below the other on a phone. The legend is a small table: name, value, share. */
+.mat-chart.is-ready[data-chart="ring"]:not(.is-table) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(13rem, 40%)), 1fr)); }
+.mat-chart[data-chart="ring"] > .mat-chart__plot { grid-column: auto; order: 1; }
+.mat-chart[data-chart="ring"] > .mat-chart__legend { display: grid; grid-column: auto; order: 2; align-self: center; gap: 0; max-width: 24rem; font-size: var(--mat-fs-sm); }
+.mat-chart[data-chart="ring"] > .mat-chart__readout { order: 3; }
+.mat-chart[data-chart="ring"] > .mat-chart__data { order: 4; }
+.mat-chart[data-chart="ring"] > .mat-chart__legend > li { display: flex; padding: var(--mat-space-1) var(--mat-space-2); border-radius: var(--mat-radius-xs); }
+.mat-chart[data-chart="ring"] > .mat-chart__legend > li.is-current { background: var(--mat-accent-soft); color: var(--mat-text); }
+.mat-chart[data-chart="ring"] > .mat-chart__legend > li > :nth-child(2) { flex: 1; min-width: 0; }
+.mat-chart[data-chart="ring"] > .mat-chart__legend > li > :nth-child(3) { color: var(--mat-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mat-chart[data-chart="ring"] > .mat-chart__legend > li > :nth-child(4) { min-width: 3.25rem; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* The table: only for a screen reader while the drawing is shown, in its place with the button. Hidden it is a block (a table would keep its size). */
+.mat-chart.is-table > :is(.mat-chart__legend, .mat-chart__plot, .mat-chart__readout) { display: none; }
+.mat-chart > .mat-chart__data.mat-sr-only { display: block; width: 1px; }
+.mat-chart > .mat-chart__data:not(.mat-sr-only) { margin-top: var(--mat-space-2); font-variant-numeric: tabular-nums; }
+.mat-chart > .mat-chart__data :is(tbody, tfoot) th { background: none; border-top: 1px solid var(--mat-border); border-bottom: 0; color: var(--mat-text); }
+.mat-chart > .mat-chart__data :is(tbody, tfoot) th small { font-weight: 400; }
+.mat-chart > .mat-chart__data tfoot td { font-weight: 600; }
+@media screen and (max-width: 720px) {
+  /* the category is the title of the card its row becomes (TABLE-02) */
+  .mat-chart > .mat-chart__data tfoot { display: block; }
+  .mat-chart > .mat-chart__data tr { padding-inline: 0; }
+  .mat-chart > .mat-chart__data :is(tbody, tfoot) th { display: block; padding: 0; border: 0; white-space: normal; }
+}
+/* The first frame, before the script has drawn: the room of a chart instead of a table that jumps away. If the script does not come, the table is there after a second. */
+@media (scripting: enabled) {
+  .mat-chart[data-chart]:not(.is-ready, .is-table) { overflow: clip; animation: mat-chart-room 1s step-end; }
+  .mat-chart[data-chart]:not(.is-ready, .is-table) > .mat-chart__data { animation: mat-chart-wait 1s step-end; }
+}
+@keyframes mat-chart-room { from { max-height: 18rem; } }
+@keyframes mat-chart-wait { from { visibility: hidden; } }
+@media (prefers-reduced-motion: no-preference) {
+  .mat-chart__bar, .mat-chart__seg, .mat-chart__dot, .mat-chart__axis { transition: fill var(--mat-dur-fast) var(--mat-ease); }
 }
 
 /* ---- Timeline: what happened, newest first ---- */
@@ -1831,8 +2148,8 @@ a.mat-listgroup__item:hover, button.mat-listgroup__item:hover { background: var(
   /* a link in a list of keys and values: the row is 44 px (half of what the line lacks above and below it), the link has the padding of that room */
   .mat-kv > dd:has(a:not(.mat-btn)), .mat-kv > dt:has(+ dd a:not(.mat-btn)) { padding-block: max(0px, calc((44px - 1lh) / 2)); }
   .mat-kv dd a:not(.mat-btn) { padding: 12px 4px; margin: -12px -4px; }
-  .mat-chip__x, .mat-alert__close { position: relative; }
-  .mat-chip__x::before, .mat-alert__close::before { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+  .mat-chip__x, .mat-alert__close, .mat-chart__toggle { position: relative; }
+  .mat-chip__x::before, .mat-alert__close::before, .mat-chart__toggle::before { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
 }
 
 /* ==========================================================================
@@ -1846,6 +2163,11 @@ a.mat-listgroup__item:hover, button.mat-listgroup__item:hover { background: var(
    so the layout does not jump when it appears. */
 .mat-form { display: flex; flex-direction: column; gap: var(--mat-space-4); }
 .mat-form__grid { display: grid; gap: var(--mat-space-4) var(--mat-space-5); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+/* Density compact with a mouse: less air between the fields */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-form { gap: var(--mat-space-3); }
+  :where(:root[data-density="compact"]) .mat-form__grid { gap: var(--mat-space-3) var(--mat-space-4); }
+}
 .mat-form__grid > .mat-field--full, .mat-form__grid > .mat-btn-row, .mat-form__grid > .mat-alert, .mat-form__grid > h2, .mat-form__grid > h3 { grid-column: 1 / -1; }
 @media (max-width: 700px) { .mat-form__grid { grid-template-columns: minmax(0, 1fr); } }
 
@@ -2123,6 +2445,10 @@ input[type="file"].mat-input { padding: 6px; }
   cursor: pointer;
   transition: border-color var(--mat-dur-fast) var(--mat-ease), background var(--mat-dur-fast) var(--mat-ease);
 }
+/* Density compact with a mouse: a choice with the padding of a card */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-choice { gap: 10px; padding: var(--mat-space-3); }
+}
 .mat-choice input { flex: none; width: var(--mat-check-size, 18px); height: var(--mat-check-size, 18px); margin: 2px 0 0; accent-color: var(--mat-accent); cursor: pointer; }
 .mat-choice:hover { border-color: color-mix(in srgb, var(--mat-accent) 40%, var(--mat-border-strong)); }
 .mat-choice:has(input:checked) { border-color: var(--mat-accent); background: var(--mat-accent-soft); }
@@ -2307,6 +2633,10 @@ input[type="file"].mat-input { padding: 6px; }
 .mat-form--inline > .mat-field { flex: 1 1 9rem; }
 .mat-form--inline > .mat-field--auto { flex: 0 0 auto; }
 .mat-form__section { display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); gap: var(--mat-space-6); padding: var(--mat-space-6) 0; border-top: 1px solid var(--mat-border); }
+/* Density compact with a mouse: sections closer */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-form__section { gap: var(--mat-space-5); padding: var(--mat-space-4) 0; }
+}
 .mat-form__section:first-child { border-top: 0; padding-top: 0; }
 .mat-form__section-head { display: flex; flex-direction: column; gap: var(--mat-space-1); }
 .mat-form__section-head p { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }
@@ -2314,6 +2644,10 @@ input[type="file"].mat-input { padding: 6px; }
 
 /* ---- A setting: what it is and what it does on the left, the switch on the right ---- */
 .mat-setting { display: flex; align-items: center; justify-content: space-between; gap: var(--mat-space-4); padding: var(--mat-space-3) 0; border-bottom: 1px solid var(--mat-border); }
+/* Density compact with a mouse: a setting closer to the next one */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-setting { padding: var(--mat-space-2) 0; }
+}
 .mat-setting:last-child { border-bottom: 0; }
 .mat-setting__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer; }
 .mat-setting__text small { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }
@@ -2497,6 +2831,28 @@ fieldset.mat-rating:not(.is-ready) > .mat-hint, fieldset.mat-rating:not(.is-read
 .mat-picker__clear[hidden] { display: none; }
 .mat-picker--sm .mat-picker__trigger { min-height: var(--mat-control-h-sm); font-size: var(--mat-fs-sm); padding-inline: var(--mat-space-2); }
 .mat-picker--lg .mat-picker__trigger { min-height: var(--mat-control-h-lg); font-size: var(--mat-fs-lg); padding-inline: var(--mat-space-4); }
+/* The first frame: until the script has drawn the button or the field of chips (and made the picker .is-ready), a picker is only its hidden input and has no height,
+   so everything under it would move down when the script runs (it starts at DOMContentLoaded, and a browser may paint the page before that). When scripts run, an
+   empty field of the same size and look stands in for it; its text comes with the script. As light as the field it stands for (one class), so the states of a field
+   and the rules of a look (matui.dialogs.css) apply in the same way. Without scripts nothing changes. */
+@media (scripting: enabled) {
+  .mat-picker:where([data-picker]:not(.is-ready))::before {
+    content: ""; display: block; box-sizing: border-box;
+    min-height: var(--mat-input-height, var(--mat-control-h));
+    background: var(--mat-surface);
+    border: var(--mat-input-border-width, 1px) solid var(--mat-border-strong);
+    border-radius: var(--mat-input-radius, var(--mat-radius));
+  }
+  .mat-picker--sm:where([data-picker]:not(.is-ready))::before { min-height: var(--mat-control-h-sm); }
+  .mat-picker--lg:where([data-picker]:not(.is-ready))::before { min-height: var(--mat-control-h-lg); }
+  /* the field of chips (tags) is one row of its own field (.mat-tagfield__input) in its padding; more chips than fit in a row come with the script */
+  .mat-picker:where([data-picker="tags"]:not(.is-ready))::before { min-height: max(var(--mat-input-height, var(--mat-control-h)), calc(var(--mat-control-h-sm) + 2 * var(--mat-space-1) + 2 * var(--mat-input-border-width, 1px))); }
+  .mat-picker--sm:where([data-picker="tags"]:not(.is-ready))::before { min-height: max(var(--mat-control-h-sm), calc(var(--mat-control-h-sm) + 2 * var(--mat-space-1) + 2 * var(--mat-input-border-width, 1px))); }
+  .mat-picker--lg:where([data-picker="tags"]:not(.is-ready))::before { min-height: max(var(--mat-control-h-lg), calc(var(--mat-control-h-sm) + 2 * var(--mat-space-1) + 2 * var(--mat-input-border-width, 1px))); }
+  .mat-field.is-valid .mat-picker:where([data-picker]:not(.is-ready))::before { border-color: var(--mat-success); }
+  .mat-field.is-invalid .mat-picker:where([data-picker]:not(.is-ready))::before { border-color: var(--mat-danger); }
+  .mat-picker:where([data-picker]:not(.is-ready)):has(> .mat-picker__input:disabled)::before { background: var(--mat-surface-3); }
+}
 .mat-picker__swatch { flex: none; width: 18px; height: 18px; border-radius: var(--mat-radius-xs); background: var(--mat-swatch, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mat-text) 22%, transparent); }
 
 /* ---- The panel: next to the button on a wide screen, the whole screen on a phone ---- */
@@ -2548,6 +2904,10 @@ fieldset.mat-rating:not(.is-ready) > .mat-hint, fieldset.mat-rating:not(.is-read
   width: 100%; padding: var(--mat-space-2) var(--mat-space-3);
   border: 0; border-radius: var(--mat-radius-sm); background: transparent; color: var(--mat-text);
   font: inherit; text-align: left; cursor: pointer;
+}
+/* Density compact with a mouse: rows of 33 px */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-picker__option { gap: 10px; padding: 6px 10px; }
 }
 .mat-picker__option[hidden] { display: none; }
 .mat-picker__option:hover, .mat-picker__option:focus-visible { background: var(--mat-surface-3); outline: none; }
@@ -2636,6 +2996,12 @@ fieldset.mat-rating:not(.is-ready) > .mat-hint, fieldset.mat-rating:not(.is-read
   border: 1.5px solid transparent; border-radius: var(--mat-radius-sm);
   background: transparent; color: var(--mat-text); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
 }
+/* Density compact with a mouse: days of 32 px (a phone's 44 px below still win) */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-cal__head { min-height: 34px; }
+  :where(:root[data-density="compact"]) .mat-cal__dow { padding: var(--mat-space-1) 0; }
+  :where(:root[data-density="compact"]) .mat-cal__day { height: 32px; }
+}
 .mat-cal__day:hover:not(:disabled) { background: var(--mat-accent-soft-strong); }
 .mat-cal__day:focus-visible { outline: none; box-shadow: var(--mat-focus-ring); }
 .mat-cal__day.is-today { border-color: var(--mat-accent); }
@@ -2664,6 +3030,10 @@ fieldset.mat-rating:not(.is-ready) > .mat-hint, fieldset.mat-rating:not(.is-read
   flex: none; height: 36px; padding: 0 var(--mat-space-2);
   border: 0; border-radius: var(--mat-radius-sm); background: transparent; color: var(--mat-text);
   font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+/* Density compact with a mouse: as high as a day of the calendar */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-timecol__item { height: 32px; }
 }
 .mat-timecol__item:hover { background: var(--mat-accent-soft-strong); }
 .mat-timecol__item:focus-visible { outline: none; box-shadow: var(--mat-focus-ring); }
@@ -2826,6 +3196,10 @@ fieldset.mat-rating:not(.is-ready) > .mat-hint, fieldset.mat-rating:not(.is-read
    The field is drawn like every field (mat-input) but grows with its chips; the text field inside has no border of its own. The suggestions are the list of a
    select, as a dropdown under the field on every screen size (it is not a full-screen sheet: the keyboard stays in the field). */
 .mat-tagfield { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mat-space-1) var(--mat-space-2); height: auto; padding: var(--mat-space-1) var(--mat-space-2); cursor: text; }
+/* Density compact with a mouse: chips of 24 px, so a field with one row of chips is as high as the fields beside it (also before the script has drawn it) */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-picker:where([data-picker="tags"]) { --mat-control-h-sm: 24px; }
+}
 .mat-tagfield:focus-within { border-color: var(--mat-accent); box-shadow: var(--mat-focus-ring); }
 .mat-tagfield.is-disabled { background: var(--mat-surface-3); color: var(--mat-text-muted); cursor: not-allowed; }
 .mat-tagfield.is-readonly { background: var(--mat-surface-2); cursor: default; }
@@ -2959,13 +3333,18 @@ fieldset.mat-rating:not(.is-ready) > .mat-hint, fieldset.mat-rating:not(.is-read
 
 /* ==========================================================================
    MatUi · lists
-   The list block (toolbar -> applied filters -> table or gallery -> empty state -> pagination -> actions), tabs and the
+   The list block (saved views -> toolbar -> applied filters -> table or gallery -> empty state -> pagination -> actions), tabs and the
    context menu. A list or a gallery ALWAYS has the toolbar above it. FILTER and SORT are buttons that open a dialog, and so
    is SEARCH, unless the search is a field right in the toolbar with the dialog buttons at its right end (LIST-01 to LIST-03).
    ========================================================================== */
 
 /* ---- The list block: the order is fixed here, whatever the markup order ---- */
 .mat-list { display: flex; flex-direction: column; gap: var(--mat-space-4); min-width: 0; }
+.mat-list > .mat-views { order: -1; }
+/* Density compact with a mouse: toolbar, list and pager closer */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-list { gap: var(--mat-space-3); }
+}
 .mat-list > .mat-toolbar { order: 0; }
 .mat-list > .mat-chips { order: 1; }
 .mat-list > .mat-table-wrap, .mat-list > .mat-gallery, .mat-list > .mat-itemlist { order: 2; }
@@ -2984,6 +3363,10 @@ fieldset.mat-rating:not(.is-ready) > .mat-hint, fieldset.mat-rating:not(.is-read
   border: 1px solid var(--mat-border);
   border-radius: var(--mat-radius-lg);
   box-shadow: var(--mat-shadow-1);
+}
+/* Density compact with a mouse: a bar of 48 px */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-toolbar { padding: 6px; }
 }
 .mat-toolbar__btn { background: transparent; border-color: transparent; color: var(--mat-text); }
 .mat-toolbar__btn:hover { background: var(--mat-surface-3); }
@@ -3072,14 +3455,22 @@ fieldset.mat-rating:not(.is-ready) > .mat-hint, fieldset.mat-rating:not(.is-read
 .mat-table__name { display: flex; align-items: center; gap: var(--mat-space-3); min-width: 0; font-weight: 600; }
 .mat-table__name small { display: block; color: var(--mat-text-muted); font-weight: 400; }
 .mat-table__name .mat-muted { font-weight: 400; } /* a part of the name that the group already says: .example.org after app */
+/* A tile at the start of the name (mat-item__tile, the same as in a list of rows) says what kind of thing the row is; with a colour of its own (data-colour, COLOR-10) it is tinted with it. */
+.mat-table__name > .mat-item__tile { flex: none; width: 30px; height: 30px; border-radius: var(--mat-radius-sm); font-size: 1rem; }
+.mat-item__tile[data-colour].is-coloured { background: color-mix(in srgb, var(--mat-swatch) 14%, var(--mat-surface)); color: var(--mat-swatch); }
 .mat-table__actions { display: flex; justify-content: flex-end; gap: var(--mat-space-1); }
+/* Quiet actions: with a mouse they show on the row the pointer is on and while the focus is in it; a touch screen always shows them (LIST-09). The room is kept, so nothing moves. */
+@media (hover: hover) and (pointer: fine) {
+  .mat-table__actions--quiet { opacity: 0; transition: opacity var(--mat-dur-fast) var(--mat-ease); }
+  .mat-table tr:is(:hover, :focus-within) .mat-table__actions--quiet, .mat-table__actions--quiet:has([aria-expanded="true"]) { opacity: 1; }
+}
 .mat-table td.mat-table__cell-actions { width: 1%; white-space: nowrap; }
 /* A table that is wider than its frame above 720 px leaves out the columns the phone leaves out (mat-hide-sm), the last one first, until it fits (TABLE-02,
    the script marks their cells is-col-hidden); it scrolls sideways only with data-table-scroll on the frame (TABLE-04: a table that cannot become cards). */
 .mat-table .is-col-hidden { display: none; }
 
 /* Under 720 px a row becomes a card; every <td> needs data-label for that (RULE TABLE-02). */
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .mat-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .mat-table, .mat-table tbody, .mat-table tr, .mat-table td { display: block; width: 100%; }
   .mat-table tr { padding: var(--mat-table-pad-y, var(--mat-space-3)) var(--mat-table-pad-x, var(--mat-space-4)); border-top: 1px solid var(--mat-border); }
@@ -3177,7 +3568,7 @@ fieldset.mat-rating:not(.is-ready) > .mat-hint, fieldset.mat-rating:not(.is-read
 .mat-group__item > td:first-child::after, .mat-group__add > td:first-child::after { top: 50%; width: var(--mat-space-4); border-top: 1px solid var(--mat-group-line); }
 .mat-group__add > .mat-group__cell { color: var(--mat-text-muted); }
 .mat-group__add > .mat-group__cell > .mat-btn { margin-left: calc(var(--mat-space-3) * -1); }
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   /* A row is a card here: no line, the heading is a bar over its cards, and the add row is a card with its button. */
   .mat-table .mat-group__head { padding: 0; }
   .mat-table tbody.mat-group:not(:first-of-type) > tr.mat-group__head { border-top: 1px solid var(--mat-border); }
@@ -3246,6 +3637,52 @@ a.mat-tile:hover { border-color: var(--mat-text-faint); background: var(--mat-su
 .mat-tab:hover { color: var(--mat-text); text-decoration: none; }
 .mat-tab[aria-selected="true"], .mat-tab.is-active { color: var(--mat-accent-text); border-bottom-color: var(--mat-accent); }
 .mat-tabpanel { padding-top: var(--mat-space-5); }
+/* Density compact with a mouse: tabs closer */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-tab { padding: 0 var(--mat-tabs-pad-x, var(--mat-space-3)); }
+  :where(:root[data-density="compact"]) .mat-tabpanel { padding-top: var(--mat-space-4); }
+}
+
+/* ---- Saved views (LIST-19): the row above the toolbar of a list ----
+   <nav class="mat-views" aria-label="Views" data-views> holds .mat-views__list with a link .mat-views__item per view (its name, maybe a count as a badge) and .mat-views__tools at its end:
+   save the view (a form, only while the list differs from it), a new view and the views (buttons that open dialogs). A view looks like a tab and takes the properties of the tabs. The views
+   scroll inside their list and the tools stay. is-active is the view that is shown, is-changed says that the list is not as it was saved: a dot, and a word for a screen reader. */
+/* @prop views | --mat-views-gap | length | var(--mat-space-1) | Space between two saved views above a list (their height, padding, line and weight are those of the tabs). */
+.mat-views { display: flex; align-items: stretch; gap: var(--mat-space-3); min-width: 0; box-shadow: inset 0 -1px 0 var(--mat-border); }
+.mat-views__list { position: relative; display: flex; flex: 1 1 auto; gap: var(--mat-views-gap, var(--mat-space-1)); min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.mat-views__item {
+  display: inline-flex; flex: none; align-items: center; gap: var(--mat-space-2);
+  min-height: var(--mat-tabs-height, var(--mat-control-h)); padding: 0 var(--mat-tabs-pad-x, var(--mat-space-4));
+  border-bottom: var(--mat-tabs-indicator-width, 2px) solid transparent;
+  color: var(--mat-text-muted);
+  font-weight: var(--mat-tabs-font-weight, 600); white-space: nowrap; text-decoration: none;
+  transition: color var(--mat-dur-fast) var(--mat-ease), border-color var(--mat-dur-fast) var(--mat-ease);
+}
+.mat-views__item:hover { color: var(--mat-text); text-decoration: none; }
+/* the list clips what stands out of it, so the ring is drawn inside */
+.mat-views__item:focus-visible { border-radius: 0; box-shadow: inset 0 0 0 2px var(--mat-accent); }
+.mat-views__item.is-active { color: var(--mat-accent-text); border-bottom-color: var(--mat-accent); }
+.mat-views__item.is-changed::after { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--mat-accent); }
+.mat-views__tools { display: flex; flex: none; align-items: center; gap: var(--mat-space-1); }
+.mat-views__save, .mat-views__add, .mat-views__manage { flex: none; margin: 0; }
+.mat-views__tools .mat-btn { padding: 0 var(--mat-space-3); font-size: var(--mat-fs-sm); }
+/* Density compact with a mouse: as close as the tabs */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-views__item { padding: 0 var(--mat-tabs-pad-x, var(--mat-space-3)); }
+}
+/* on a phone the tools are icons (their name stays for a screen reader), so the views have the room */
+@media (max-width: 600px) {
+  .mat-views { gap: var(--mat-space-1); }
+  .mat-views__tools { gap: 0; }
+  .mat-views__tools .mat-btn { position: relative; padding: 0; width: var(--mat-btn-height, var(--mat-control-h)); }
+  .mat-views__tools .mat-btn > span { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+}
+/* The rows of the dialogs Views and Columns: the handle stands in front of the name. The views that the app itself gives stand above the others in a group, where nothing can be moved; they have
+   no handle and keep its room, so all names stand in one line. */
+.mat-item__row > .mat-item__handle:first-child { margin-left: var(--mat-space-1); }
+.mat-item__row > .mat-item__handle:first-child + .mat-item__main { --mat-item-lead: 28px; padding-left: var(--mat-space-2); }
+.mat-itemlist[data-reorder] > .mat-itemlist__group:has(+ .mat-item) .mat-item__main { padding-left: calc(var(--mat-space-1) + var(--mat-control-h) + var(--mat-space-2)); }
+.mat-itemlist[data-reorder] > .mat-itemlist__group:has(+ .mat-item) .mat-item:last-child::after { content: ""; }
 
 /* ---- Context menu (the user menu, row menus). Positioned by matui.js. ---- */
 /* @prop menu | --mat-menu-radius | length | var(--mat-radius-lg) | Corner radius of a context menu. */
@@ -3328,6 +3765,10 @@ a.mat-tile:hover { border-color: var(--mat-text-faint); background: var(--mat-su
 
 /* ---- Table variants: compact, with lines between the cells, a header that stays, sortable columns, selectable rows ---- */
 .mat-table--compact th, .mat-table--compact td { padding-block: var(--mat-space-2); }
+/* Density compact with a mouse: the buttons of a row (32 px) do not make it higher than its text does; here, after the compact table, so that both have it */
+@media (pointer: fine) and (min-width: 721px) {
+  :where(:root[data-density="compact"]) .mat-table td:where(.mat-table__cell-actions) { padding-block: var(--mat-table-pad-y, 3px); }
+}
 .mat-table--bordered th, .mat-table--bordered td { border-left: 1px solid var(--mat-border); }
 .mat-table--bordered th:first-child, .mat-table--bordered td:first-child { border-left: 0; }
 .mat-table-wrap--sticky { max-height: 26rem; overflow: auto; }
@@ -3363,6 +3804,68 @@ th[aria-sort="descending"] .mat-icon { transform: rotate(180deg); }
 .mat-popover__title { font-weight: 650; margin-bottom: var(--mat-space-1); }
 .mat-popover p { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }
 
+/* ---- A list with a preview beside it (LIST-20) ----
+   <div class="mat-split" data-split> of <div class="mat-split__list mat-list"> and <aside class="mat-split__pane">. From 1200 px of the window the two stand beside each other, as high as the room
+   under the page head, and each scrolls on its own; below that, and on paper, there is only the list, and a row opens its own page. The row that is shown is marked like a selected one (TABLE-05). */
+/* @prop split | --mat-split-pane | length | 46% | Width of the preview beside a list; the list keeps the rest and is never narrower than 420 px. */
+/* @prop split | --mat-split-gap | length | var(--mat-space-4) | Space between a list and its preview. */
+.mat-split { position: relative; min-width: 0; }
+.mat-split__pane { display: none; }
+@media screen and (min-width: 1200px) {
+  .mat-split {
+    display: grid; grid-template-columns: minmax(min(420px, 50%), 1fr) minmax(0, var(--mat-split-pane, 46%)); grid-template-rows: minmax(0, 1fr);
+    gap: var(--mat-split-gap, var(--mat-space-4)); height: clamp(420px, 70dvh, 760px);
+  }
+  /* straight in the page it fills the room under the page head */
+  .mat-page > .mat-split { flex: 1 1 0; height: auto; min-height: 420px; }
+  .mat-split.is-closed { grid-template-columns: minmax(0, 1fr); }
+  .mat-split.is-closed > .mat-split__pane { display: none; }
+
+  /* the padding is the room for a focus ring at the edge */
+  .mat-split__list { min-height: 0; margin: -3px; padding: 3px; overflow-y: auto; overscroll-behavior: contain; }
+  .mat-split__list > * { flex: none; }
+  .mat-split__list [data-split-url] { cursor: pointer; }
+  .mat-table tbody tr[data-split-url][aria-current="true"], .mat-item[data-split-url][aria-current="true"] { background: var(--mat-accent-soft-strong); }
+
+  .mat-split__pane {
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "head" "actions" "body";
+    min-width: 0; min-height: 0; overflow: hidden;
+    background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: var(--mat-radius-lg); box-shadow: var(--mat-shadow-1);
+  }
+  .mat-split__pane > .mat-empty { grid-row: 1 / -1; align-self: center; }
+  /* what is shown fades only when the next one takes a moment */
+  .mat-split.is-loading > .mat-split__pane > * { opacity: .5; transition: opacity var(--mat-dur) var(--mat-ease) var(--mat-dur); }
+}
+.mat-split__head { grid-area: head; display: flex; align-items: center; gap: var(--mat-space-1); min-width: 0; padding: var(--mat-space-3) var(--mat-space-3) var(--mat-space-3) var(--mat-space-5); background: var(--mat-surface); border-bottom: 1px solid var(--mat-border); }
+.mat-split__title { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: var(--mat-fs-lg); text-overflow: ellipsis; white-space: nowrap; }
+.mat-split__head > .mat-split__open, .mat-split__head > [data-split-close] { flex: none; }
+.mat-split__actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: var(--mat-space-2); padding: var(--mat-space-3) var(--mat-space-5); border-bottom: 1px solid var(--mat-border); }
+.mat-split__body { grid-area: body; min-width: 0; padding: var(--mat-space-5); overflow-y: auto; overscroll-behavior: contain; }
+.mat-split__side { grid-area: side; min-width: 0; padding: var(--mat-space-5); border-top: 1px solid var(--mat-border); }
+/* the toolbar and the pagination stay and the rows between them scroll; a low window has no room for that, there the list scrolls as one */
+@media screen and (min-width: 1200px) and (min-height: 800px) {
+  .mat-split__list > :is(.mat-table-wrap, .mat-itemlist) { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scroll-padding-top: 3rem; }
+  .mat-split__list > .mat-table-wrap .mat-table th { position: sticky; top: 0; z-index: 1; border-bottom: 0; box-shadow: 0 1px 0 var(--mat-border); }
+}
+/* facts beside the content on a wide window; below it they follow the content, and the preview scrolls as one under its head */
+@media screen and (min-width: 1200px) and (max-width: 1499px) {
+  .mat-split__pane:has(> .mat-split__side) { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  .mat-split__pane:has(> .mat-split__side) > .mat-split__head { position: sticky; top: 0; z-index: 1; }
+  .mat-split__pane:has(> .mat-split__side) > .mat-split__body { overflow: visible; }
+}
+@media screen and (min-width: 1500px) {
+  .mat-split__pane:has(> .mat-split__side) { grid-template-columns: minmax(0, 1fr) minmax(200px, 34%); grid-template-areas: "head head" "actions actions" "body side"; }
+  .mat-split__side { overflow-y: auto; overscroll-behavior: contain; border-top: 0; border-left: 1px solid var(--mat-border); }
+}
+/* Density compact with a mouse: the preview has the head of a dialog and the padding of a card */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-split { gap: var(--mat-split-gap, var(--mat-space-3)); }
+  :where(:root[data-density="compact"]) .mat-split__head { padding: 10px var(--mat-space-3) 10px var(--mat-space-4); }
+  :where(:root[data-density="compact"]) .mat-split__title { font-size: 1rem; }
+  :where(:root[data-density="compact"]) .mat-split__actions { padding: var(--mat-space-2) var(--mat-space-4); }
+  :where(:root[data-density="compact"]) :is(.mat-split__body, .mat-split__side) { padding: var(--mat-space-4); }
+}
+
 /* ---- Lists of rows (LIST-15): the list, its rows and what goes into a row ----
    <ul class="mat-itemlist"> of <li class="mat-item">. A row is .mat-item__main (a link, a button, a label or plain text) with a lead (an avatar, an icon tile, a thumbnail or a check), a body
    (a title and the lines under it) and an end (a note, a count, a value and the arrow). What else has to be pressed (a switch, a button, the handle) is .mat-item__aside beside it, never inside
@@ -3379,6 +3882,10 @@ th[aria-sort="descending"] .mat-icon { transform: rotate(180deg); }
   background: var(--mat-surface);
   border-block: 1px solid var(--mat-border);
 }
+/* Density compact with a mouse: rows with a smaller lead (the variants below still set their own) */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-itemlist { --mat-item-pad: 14px; --mat-item-gap: 10px; --mat-item-lead: 32px; --mat-item-h: 38px; }
+}
 /* the grouped card; clip (not hidden) keeps the sticky dividers working, because it makes no scroll container */
 .mat-itemlist--inset { border: 1px solid var(--mat-border); border-radius: var(--mat-radius-lg); overflow: hidden; overflow: clip; }
 .mat-itemlist--lines-inset { --mat-item-inset: calc(var(--mat-item-pad) + var(--mat-item-lead) + var(--mat-item-gap)); }
@@ -3386,6 +3893,10 @@ th[aria-sort="descending"] .mat-icon { transform: rotate(180deg); }
 .mat-itemlist--lead-lg { --mat-item-lead: 56px; }
 .mat-itemlist--compact { --mat-item-h: 40px; }
 .mat-itemlist--compact .mat-item__main { padding-block: var(--mat-space-1); }
+/* Density compact with a mouse: the compact list is tighter than the compact density */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-itemlist--compact { --mat-item-h: 34px; }
+}
 .mat-itemlist--scroll { max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; }
 .mat-itemlist__group { list-style: none; }
 .mat-itemlist__group[hidden] { display: none; }
@@ -3425,6 +3936,10 @@ th[aria-sort="descending"] .mat-icon { transform: rotate(180deg); }
   border: 0; border-radius: 0; background: transparent;
   color: inherit; font: inherit; text-align: left; text-decoration: none;
 }
+/* Density compact with a mouse: less above and below the text */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-item__main { padding: 6px var(--mat-item-pad); }
+}
 .mat-item--top .mat-item__main { align-items: flex-start; }
 /* pressed, hover and focus: a little of the text colour over whatever is behind (a selected row keeps its tint), and a ring inside the row, which nothing clips */
 a.mat-item__main, button.mat-item__main, label.mat-item__main { cursor: pointer; transition: background var(--mat-dur-fast) var(--mat-ease); }
@@ -3444,6 +3959,11 @@ a.mat-item__main:active, button.mat-item__main:active, label.mat-item__main:acti
 .mat-item__thumb { display: grid; flex: none; place-items: center; width: var(--mat-item-lead); height: var(--mat-item-lead); overflow: hidden; border-radius: var(--mat-radius); background: var(--mat-surface-3); color: var(--mat-text-muted); font-size: 1.35rem; }
 .mat-item__thumb > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .mat-item__tile { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--mat-radius); background: var(--mat-surface-3); color: var(--mat-text-muted); font-size: 1.1rem; }
+/* Density compact with a mouse: the tile fits the lead */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-item__tile { width: 32px; height: 32px; font-size: 1rem; }
+  :where(:root[data-density="compact"]) .mat-table__name > .mat-item__tile { width: 26px; height: 26px; font-size: .9375rem; }
+}
 .mat-item__tile--accent { background: var(--mat-accent-soft-strong); color: var(--mat-accent-text); }
 .mat-item__tile--ok { background: var(--mat-success-bg); color: var(--mat-success-text); }
 .mat-item__tile--warn { background: var(--mat-warning-bg); color: var(--mat-warning-text); }
@@ -3517,6 +4037,20 @@ select.mat-item__input { width: calc(100% + 4px); margin-left: -4px; cursor: poi
 .mat-itemlist.is-ready .mat-item--sliding .mat-item__options--start { right: 100%; }
 .mat-itemlist.is-ready .mat-item--sliding .mat-item__options--end { left: 100%; }
 .mat-itemlist.is-ready .mat-item--sliding.is-swiping .mat-item__options, .mat-itemlist.is-ready .mat-item--sliding.is-open .mat-item__options { visibility: visible; transition-delay: 0s; }
+/* The first frame: a browser may paint the page before the script has run (it starts at DOMContentLoaded). Until a list with data-itemlist is ready, the options of
+   its sliding rows are not drawn and the room of the More button (an icon button that the script puts first into the aside, or into an aside of its own at the end of
+   the row) is kept, so the rows look as they will and do not jump when the script takes over. Only when scripts run: without them the options stand at the end of the
+   row as buttons, and a list without data-itemlist is never made ready, so it keeps them too. */
+@media (scripting: enabled) {
+  .mat-itemlist[data-itemlist]:not(.is-ready) .mat-item--sliding .mat-item__options { display: none; }
+  .mat-itemlist[data-itemlist]:not(.is-ready) .mat-item--sliding > .mat-item__row > .mat-item__aside { padding-right: var(--mat-space-2); }
+  .mat-itemlist[data-itemlist]:not(.is-ready) .mat-item--sliding > .mat-item__row > .mat-item__aside::before {
+    content: ""; flex: none; width: var(--mat-btn-height, var(--mat-control-h)); height: var(--mat-btn-height, var(--mat-control-h));
+  }
+  .mat-itemlist[data-itemlist]:not(.is-ready) .mat-item--sliding > .mat-item__row:not(:has(> .mat-item__aside))::after {
+    content: ""; flex: none; width: var(--mat-btn-height, var(--mat-control-h)); height: var(--mat-btn-height, var(--mat-control-h)); margin-right: var(--mat-space-2);
+  }
+}
 
 /* reordering: the handle, the row that is held (it floats, so it has the shadow of what floats) and the rows that make room */
 .mat-item__handle { display: grid; flex: none; place-items: center; width: var(--mat-control-h); height: var(--mat-control-h); padding: 0; border: 0; border-radius: var(--mat-radius); background: transparent; color: var(--mat-text-muted); cursor: grab; touch-action: none; }
@@ -3545,8 +4079,23 @@ select.mat-item__input { width: calc(100% + 4px); margin-left: -4px; cursor: poi
   --mat-tree-line: var(--mat-border);
   min-width: 0; font-size: var(--mat-fs-md);
 }
+/* Density compact with a mouse: rows as high as the rows of the menu */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-tree { --mat-tree-row-h: 32px; }
+}
 .mat-tree--compact { --mat-tree-row-h: 30px; font-size: var(--mat-fs-sm); }
 .mat-tree--no-lines { --mat-tree-line: transparent; }
+/* In the menu (mat-nav, below its items): rows as high as the items, no guide lines, the chevron at the end like that of a parent in the menu */
+.mat-tree--nav { --mat-tree-line: transparent; --mat-tree-indent: 14px; --mat-tree-pad: var(--mat-nav-item-pad-x, var(--mat-space-3)); --mat-tree-row-h: var(--mat-control-h-sm); font-size: var(--mat-fs-sm); }
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-tree--nav { --mat-tree-pad: var(--mat-nav-item-pad-x, 10px); --mat-tree-row-h: 32px; }
+}
+.mat-tree--nav .mat-tree__row { padding-block: 0; border-radius: var(--mat-nav-item-radius, var(--mat-radius)); }
+.mat-tree--nav .mat-tree__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mat-tree--nav .mat-tree__toggle { order: 3; width: 20px; margin: 0; }
+.mat-tree--nav .mat-tree__item:not([aria-expanded]) > .mat-tree__row > .mat-tree__toggle { display: none; }
+.mat-tree--nav .mat-tree__row > .mat-nav__badge { margin-left: 0; }
+.mat-tree--nav .mat-tree__count { background: var(--mat-surface-3); color: var(--mat-text-muted); }
 /* without the script the groups are nested lists; with it the level of the item is the indentation of its row, so that the tint of a selected row reaches both edges */
 .mat-tree:not(.is-ready) .mat-tree__group { padding-left: var(--mat-tree-indent); }
 .mat-tree__item { outline: none; }
@@ -3618,7 +4167,10 @@ a.mat-tree__label:hover { text-decoration: none; }
 @media (max-width: 720px), (pointer: coarse) {
   .mat-tree { --mat-tree-indent: 28px; --mat-tree-row-h: 44px; }
   .mat-tree--compact { --mat-tree-row-h: 36px; }
+  .mat-tree--nav { --mat-tree-indent: 18px; }
+  .mat-tree--nav .mat-tree__toggle { width: 44px; margin-right: calc(var(--mat-space-2) * -1); }
   .mat-tree__toggle::before { content: ""; position: absolute; inset: 0 -8px; }
+  .mat-tree--nav .mat-tree__toggle::before { content: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mat-tree__row, .mat-tree__toggle > .mat-icon, .mat-tree__check { transition: none; }
@@ -3940,6 +4492,13 @@ dialog.mat-dialog--xl { width: min(980px, calc(100vw - 2 * var(--mat-space-4)));
 
 .mat-dialog__foot { flex: none; padding: var(--mat-space-4) var(--mat-dialog-pad, var(--mat-space-6)); border-top: 1px solid var(--mat-border); background: var(--mat-surface-2); }
 .mat-dialog__foot .mat-btn-row { border-top: 0; padding-top: 0; margin-top: 0; }
+/* Density compact with a mouse: a dialog with the head of a card (on a phone the full-screen sheet below keeps its own) */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-dialog__head { padding: 10px var(--mat-space-3) 10px var(--mat-dialog-pad, var(--mat-space-5)); }
+  :where(:root[data-density="compact"]) .mat-dialog__title { font-size: 1rem; }
+  :where(:root[data-density="compact"]) .mat-dialog__body { padding: var(--mat-dialog-pad, var(--mat-space-5)); }
+  :where(:root[data-density="compact"]) .mat-dialog__foot { padding: var(--mat-space-3) var(--mat-dialog-pad, var(--mat-space-5)); }
+}
 
 /* A radio list for the sort dialog: one row per field, direction next to it. */
 .mat-options { display: flex; flex-direction: column; gap: var(--mat-space-1); }
@@ -3995,6 +4554,8 @@ dialog.mat-dialog--start[open] { animation-name: mat-panel-in-start; }
 :where(:root:is([data-look="depth"], [data-look="airy"]):not([data-scheme="contrast"])) .mat-btn--primary { box-shadow: var(--mat-shadow-primary); }
 :where(:root:is([data-look="depth"], [data-look="airy"]):not([data-scheme="contrast"])) .mat-logo { box-shadow: var(--mat-shadow-logo); }
 :where(:root:is([data-look="depth"], [data-look="airy"]):not([data-scheme="contrast"])) :is(.mat-input, .mat-select, .mat-textarea) { box-shadow: var(--mat-shadow-field); }
+/* the empty field that stands in for a picker until the script has drawn it (matui.pickers.css) looks like the field it stands for */
+:where(:root:is([data-look="depth"], [data-look="airy"]):not([data-scheme="contrast"])) .mat-picker:where([data-picker]:not(.is-ready))::before { box-shadow: var(--mat-shadow-field); }
 :where(:root:is([data-look="depth"], [data-look="airy"]):not([data-scheme="contrast"])) .mat-switcher { background: var(--mat-surface); border-color: transparent; box-shadow: var(--mat-shadow-1); }
 :where(:root:is([data-look="depth"], [data-look="airy"])) h1 { font-weight: 700; letter-spacing: -.02em; }
 
@@ -4010,6 +4571,7 @@ dialog.mat-dialog--start[open] { animation-name: mat-panel-in-start; }
 :where(:root[data-look="airy"]:not([data-scheme="contrast"])) .mat-list > .mat-empty { border-color: transparent; }
 :where(:root[data-look="airy"]:not([data-scheme="contrast"])) .mat-stats > .mat-stat { border-color: transparent; }
 :where(:root[data-look="airy"]:not([data-scheme="contrast"])) :is(.mat-input, .mat-select, .mat-textarea) { background-color: var(--mat-surface-3); border-color: transparent; }
+:where(:root[data-look="airy"]:not([data-scheme="contrast"])) .mat-picker:where([data-picker]:not(.is-ready))::before { background-color: var(--mat-surface-3); border-color: transparent; }
 /* The menu lies on the page without a surface of its own; as a drawer (900 px and less) it keeps its solid background. */
 @media (min-width: 901px) {
   :where(:root[data-look="airy"]:not([data-scheme="contrast"])) .mat-nav { background: transparent; border-right-color: transparent; }
@@ -4482,6 +5044,60 @@ dialog.mat-dialog--start[open] { animation-name: mat-panel-in-start; }
 .mat-overflow-x-auto { overflow-x: auto; }
 .mat-pointer { cursor: pointer; }
 
+/* ---- On paper (SHELL-23): the content of the page, not its frame ----
+   mat-no-print is never printed, mat-print-only only there. data-print prints the page, data-print="#id" one part of it (matui.js marks it mat-print-target for as long as the browser prints).
+   The colours of paper are at the end of matui.tokens.css. :root:not(#mat-print) is there for its weight: what a component or an app says for the screen does not come back on paper. */
+@media screen { .mat-print-only { display: none; } }
+@media print {
+  @page { margin: 15mm; }
+
+  /* the frame and everything that is pressed */
+  :root:not(#mat-print) :is(
+    .mat-nav, .mat-nav__find, .mat-tree--nav, .mat-backdrop, .mat-topbar, .mat-worktabs, .mat-footer, .mat-skip, .mat-toolbar, .mat-chips, .mat-pager, .mat-actions, .mat-btn-row, .mat-btn, .mat-bulk,
+    .mat-table__cell-actions, .mat-table__actions, .mat-table__select, .mat-group__actions, .mat-group__add, .mat-group__chev, .mat-item__aside, .mat-item__handle, .mat-item__chevron,
+    .mat-toasts, .mat-menu, .mat-picker__panel, .mat-alert__close, .mat-split__actions, .mat-no-print
+  ) { display: none; }
+  :root:not(#mat-print) dialog.mat-dialog:not(.mat-print-target, :has(.mat-print-target)) { display: none; }
+  :root:not(#mat-print) .mat-table:has(td.mat-table__cell-actions) thead th:last-child:has(> .mat-sr-only:only-child) { display: none; }
+  /* a chart is its drawing or its table, whichever is shown; of the saved views only the name of the current one is left */
+  :root:not(#mat-print) :is(.mat-chart__toggle, .mat-views__tools, .mat-views__item:not([aria-current])) { display: none; }
+  :root:not(#mat-print) .mat-views__item { padding: 0; min-height: 0; border: 0; }
+  :root:not(#mat-print) .mat-views, :root:not(#mat-print) .mat-views__list { border: 0; box-shadow: none; }
+
+  /* the whole length and the whole width: nothing scrolls on paper */
+  :root:not(#mat-print), :root:not(#mat-print) body { height: auto; overflow: visible; }
+  :root:not(#mat-print) :is(.mat-app, .mat-main, .mat-page, .mat-list, .mat-split, .mat-split__list) { display: block; height: auto; min-height: 0; max-width: none; margin: 0; padding: 0; overflow: visible; background: none; }
+  :root:not(#mat-print) :is(.mat-page, .mat-list) > * + * { margin-top: var(--mat-space-5); }
+  :root:not(#mat-print) :is(.mat-table-wrap, .mat-itemlist, .mat-split__body) { max-height: none; overflow: visible; }
+  :root:not(#mat-print) .mat-code { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+  :root:not(#mat-print) .mat-split__title { white-space: normal; }
+
+  /* a table stays a table, its head on every page and its sum once; its lines are its frame, a box around it would be cut open at the end of a page */
+  :root:not(#mat-print) .mat-table-wrap { border: 0; border-radius: 0; box-shadow: none; }
+  :root:not(#mat-print) .mat-table thead { display: table-header-group; }
+  :root:not(#mat-print) .mat-table tfoot { display: table-row-group; }
+  :root:not(#mat-print) .mat-table .is-col-hidden { display: table-cell; }
+  :root:not(#mat-print) .mat-table :is(th, td) { position: static; }
+  :root:not(#mat-print) .mat-itemlist__divider { position: static; }
+
+  /* nothing is torn that belongs together */
+  :root:not(#mat-print) :is(tr, .mat-item, .mat-tile, .mat-stat, .mat-alert, .mat-chart, .mat-card:not(:has(.mat-table, .mat-itemlist))) { break-inside: avoid; }
+  :root:not(#mat-print) :is(h1, h2, h3, h4, h5, h6, .mat-page__head, .mat-card__head, .mat-group__head, .mat-itemlist__divider) { break-after: avoid; }
+
+  /* a line where the screen has a shadow or a tint: a browser leaves out backgrounds, except those of the small marks that say something */
+  :root:not(#mat-print) :is(.mat-pill, .mat-timeline > li)::before, :root:not(#mat-print) .mat-timeline > li::after,
+  :root:not(#mat-print) :is(.mat-chart__legend, .mat-meter, .mat-switch__track, .mat-dot, .mat-tag) { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  :root:not(#mat-print) :is(.mat-card, .mat-itemlist--inset, .mat-empty--framed) { border: 1px solid var(--mat-border); box-shadow: none; }
+  :root:not(#mat-print) .mat-pill { border: 1px solid currentColor; }
+  :root:not(#mat-print) .mat-alert { border-color: var(--mat-border-strong); }
+  :root:not(#mat-print) :is(.mat-badge, .mat-tag) { background: none; border: 1px solid var(--mat-border-strong); color: var(--mat-text); }
+
+  /* one part of the page: everything that neither holds it nor belongs to it goes */
+  .is-print-scope:not(#mat-print) body :not(.mat-print-target, .mat-print-target *, :has(.mat-print-target)) { display: none; }
+  .is-print-scope:not(#mat-print) .mat-split__pane:is(.mat-print-target, :has(.mat-print-target)) { display: block; }
+  .is-print-scope:not(#mat-print) dialog.mat-dialog:is(.mat-print-target, :has(.mat-print-target)) { position: static; width: auto; max-width: none; max-height: none; border: 0; overflow: visible; }
+}
+
 /* ==========================================================================
    MatUi · apps
    The colour of each Mat app: ONE custom property on <html data-app="...">. Everything else is derived (see matui.tokens.css).
@@ -4513,11 +5129,11 @@ dialog.mat-dialog--start[open] { animation-name: mat-panel-in-start; }
 [data-app="schulio"]     { --mat-app-accent: #2d5fb8; }
 [data-app="matcms"]      { --mat-app-accent: #2563eb; }
 [data-app="matdo"]       { --mat-app-accent: #d03d33; }
-[data-app="matstat"]     { --mat-app-accent: #2563eb; }
+[data-app="matstat"]     { --mat-app-accent: #4338ca; }
 [data-app="matbu"]       { --mat-app-accent: #0b7f8a; }
 [data-app="mattrakr"]    { --mat-app-accent: #6c5ce7; }
 [data-app="matlan"]      { --mat-app-accent: #418251; }
-[data-app="matarchive"]  { --mat-app-accent: #4fd1c5; --mat-app-on-accent: #0b1020; --mat-app-accent-text: #1d7f77; }
+[data-app="matarchive"]  { --mat-app-accent: #14b8a6; --mat-app-on-accent: #0b1020; --mat-app-accent-text: #128477; }
 [data-app="msbi"]        { --mat-app-accent: #6d5df6; }
 [data-app="matbiz"]      { --mat-app-accent: #1b6ec2; }
 [data-app="matgate"]     { --mat-app-accent: #0a7d57; }
@@ -4525,6 +5141,8 @@ dialog.mat-dialog--start[open] { animation-name: mat-panel-in-start; }
 [data-app="matidentity"] { --mat-app-accent: #a21a50; }
 [data-app="matsmtp"]     { --mat-app-accent: #f5b800; --mat-app-on-accent: #0b1020; --mat-app-accent-text: #8a6100; }
 [data-app="matai"]       { --mat-app-accent: #a21caf; }
+[data-app="matgit"]      { --mat-app-accent: #7c5a00; }
+[data-app="matroom"]     { --mat-app-accent: #8b5e3c; }
 
 /* ---- A free choice of colour: matui.js (MatUi.accent.custom) writes --mat-custom-accent and --mat-custom-on-accent ---- */
 [data-accent="custom"] { --mat-app-accent: var(--mat-custom-accent, #5b5fe6); --mat-app-on-accent: var(--mat-custom-on-accent, #ffffff); --mat-app-accent-text: initial; }
