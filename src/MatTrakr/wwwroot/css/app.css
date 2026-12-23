@@ -149,6 +149,8 @@ html { background: var(--mat-bg); touch-action: manipulation; }
   inset: auto 0 0; justify-content: flex-start; gap: 6px; height: auto; padding: 26px 10px 10px; border-radius: 0 0 var(--mat-radius) var(--mat-radius);
   background: linear-gradient(to top, rgb(14 14 22 / .92) 45%, rgb(14 14 22 / 0)); font-size: var(--mat-fs-sm);
 }
+/* the title of a drawn cover stands above the mark */
+.mt-tile--bottom .mt-cover__drawn { padding-bottom: 44px; }
 .mt-tile--bottom .mt-tile__cover:has(.mt-tile__bar) .mt-mark { padding-bottom: 14px; }
 
 /* the progress of a series on the bottom edge of its cover */
@@ -199,6 +201,9 @@ a.mt-tile:focus-visible .mt-tile__cover { box-shadow: var(--mat-focus-ring); }
 .mt-fan > .mt-cover:nth-child(1) { z-index: 3; }
 .mt-fan > .mt-cover:nth-child(2) { z-index: 2; transform: translate(-58px, 12px) rotate(-9deg); }
 .mt-fan > .mt-cover:nth-child(3) { z-index: 1; transform: translate(58px, 12px) rotate(9deg); }
+/* only two: moved to the right by half a cover, so that they stand in the middle */
+.mt-fan > .mt-cover:nth-child(2):last-child { margin-left: -17px; }
+.mt-fan > .mt-cover:nth-child(1):nth-last-child(2) { margin-left: -17px; }
 .mt-shelf:hover .mt-cover:nth-child(1) { transform: translateY(-5px); }
 .mt-shelf:hover .mt-cover:nth-child(2) { transform: translate(-66px, 9px) rotate(-11deg); }
 .mt-shelf:hover .mt-cover:nth-child(3) { transform: translate(66px, 9px) rotate(11deg); }
