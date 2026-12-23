@@ -12,13 +12,15 @@ public class AddModel : PageModel
     private readonly ListAccessService _access;
     private readonly MediaSearchService _search;
     private readonly ICurrentUser _currentUser;
+    private readonly ShelfService _shelf;
 
-    public AddModel(AppDbContext db, ListAccessService access, MediaSearchService search, ICurrentUser currentUser)
+    public AddModel(AppDbContext db, ListAccessService access, MediaSearchService search, ICurrentUser currentUser, ShelfService shelf)
     {
         _db = db;
         _access = access;
         _search = search;
         _currentUser = currentUser;
+        _shelf = shelf;
     }
 
     public TrackList List { get; set; } = null!;
@@ -78,7 +80,7 @@ public class AddModel : PageModel
         var existing = await _db.ListItems
             .FirstOrDefaultAsync(i => i.ListId == id && i.ExternalId == externalId, ct);
         if (existing is not null)
-            return new JsonResult(new { ok = true, duplicate = true, itemId = existing.Id });
+            return new JsonResult(new { ok = true, duplicate = true, itemId = existing.Id, open = await OpenCountAsync(id) });
 
         // Series: fetch the season count so we can track partial progress.
         int? totalSeasons = List.Type == MediaType.Series
@@ -102,7 +104,7 @@ public class AddModel : PageModel
         _db.ListItems.Add(item);
         await _db.SaveChangesAsync();
 
-        return new JsonResult(new { ok = true, duplicate = false, itemId = item.Id });
+        return new JsonResult(new { ok = true, duplicate = false, itemId = item.Id, open = await OpenCountAsync(id) });
     }
 
     /// <summary>Removes a picked search result from the list again (by external id).</summary>
@@ -118,8 +120,12 @@ public class AddModel : PageModel
             _db.ListItems.Remove(item);
             await _db.SaveChangesAsync();
         }
-        return new JsonResult(new { ok = true });
+        return new JsonResult(new { ok = true, open = await OpenCountAsync(id) });
     }
+
+    /// <summary>The open entries of the list, for its number in the menu.</summary>
+    private async Task<int> OpenCountAsync(long id) =>
+        (await _shelf.GetCountsAsync([id])).GetValueOrDefault(id, StatusCounts.Empty).Open;
 
     /// <summary>Loads the list and verifies edit access; returns a redirect when denied.</summary>
     private async Task<IActionResult?> AuthorizeAsync(long id)

@@ -144,6 +144,15 @@
         return res.json();
     }
 
+    // The number of open entries in the menu (99+ like Ui.Badge); a list that is not pinned has none.
+    function showOpen(open) {
+        document.querySelectorAll('[data-open-of="' + input.dataset.list + '"]').forEach(function (badge) {
+            badge.hidden = open === 0;
+            badge.title = open + " offen";
+            badge.firstElementChild.textContent = open > 99 ? "99+" : open;
+        });
+    }
+
     async function change(node, action, hit, b, failed, run) {
         b.disabled = true;
         b.classList.add("is-loading");
@@ -167,14 +176,16 @@
             });
             hit.alreadyAdded = true;
             hit.itemId = data.itemId;
+            showOpen(data.open);
         });
     }
 
     function remove(node, action, hit, b) {
         return change(node, action, hit, b, "Entfernen fehlgeschlagen.", async function () {
-            await post("Remove", { externalId: hit.externalId });
+            var data = await post("Remove", { externalId: hit.externalId });
             hit.alreadyAdded = false;
             hit.itemId = null;
+            showOpen(data.open);
         });
     }
 

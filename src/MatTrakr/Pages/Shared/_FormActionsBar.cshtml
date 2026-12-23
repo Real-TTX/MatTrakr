@@ -3,7 +3,7 @@
 @*
     Buttons in one row, positive → negative: Save, Back, <spacer>, Delete (FORM-01).
     mat-btn-row enforces the order; the delete button submits its own hidden form
-    (see _DeleteForm) and confirms through the toolkit dialog (data-confirm).
+    (see _DeleteForm) and confirms through the toolkit dialog (data-confirm; data-confirm-danger: "Abbrechen" first).
 *@
 <div class="mat-btn-row">
     <button type="submit" class="mat-btn mat-btn--primary">
@@ -23,7 +23,7 @@
         <span class="mat-btn-row__spacer"></span>
         <button type="submit" class="mat-btn mat-btn--ghost mat-btn--end mt-danger"
                 form="@($"deleteForm_{Model.DeleteHandler}")"
-                data-confirm="@(Model.DeleteConfirm ?? "Wirklich löschen?")" data-confirm-ok="Löschen">
+                data-confirm="@(Model.DeleteConfirm ?? "Wirklich löschen?")" data-confirm-ok="Löschen" data-confirm-danger>
             @Ui.Icon("trash")<span>@Model.DeleteText</span>
         </button>
     }

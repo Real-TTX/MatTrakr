@@ -18,8 +18,11 @@ public class IndexModel : PageModel
 
     public HomeShelf Home { get; private set; } = new([], [], StatusCounts.Empty, null, 0);
 
-    /// <summary>Nothing has been added anywhere yet: the page explains how to start instead of showing zeros.</summary>
-    public bool IsFirstRun => Home.Lists.All(l => l.Counts.Total == 0);
+    /// <summary>
+    /// Nothing has been added yet: the page explains how to start instead of showing zeros. Like the numbers, it only looks
+    /// at lists the user may edit; what others share read-only does not count.
+    /// </summary>
+    public bool IsFirstRun => Home.Totals.Total == 0;
 
     /// <summary>The first own list of each type, for the three ways to start.</summary>
     public IEnumerable<TrackList> StartLists => Home.Lists

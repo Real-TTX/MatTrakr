@@ -12,9 +12,7 @@
         {
             <span class="mt-nav-mark" title="Nur Lesen">@Ui.Icon("eye")<span class="mat-sr-only">Nur Lesen</span></span>
         }
-        @if (Model.Open > 0)
-        {
-            <span class="mat-nav__badge mat-nav__badge--plain" title="@Model.Open offen">@Ui.Badge(Model.Open)<span class="mat-sr-only"> offen</span></span>
-        }
+        @* always there: add.js keeps it up to date *@
+        <span class="mat-nav__badge mat-nav__badge--plain" title="@Model.Open offen" data-open-of="@Model.List.Id" hidden="@(Model.Open == 0)"><span>@Ui.Badge(Model.Open)</span><span class="mat-sr-only"> offen</span></span>
     </a>
 </li>

@@ -25,11 +25,15 @@ else if (Model.IsFirstRun)
             <span class="mt-cover mt-tint--1"><span class="mt-cover__drawn">@Ui.Icon("tv")</span></span>
         </div>
         <h2>Was möchtest du dir merken?</h2>
-        <p>Such einen Titel und füge ihn hinzu. Danach siehst du hier, was als Nächstes dran ist.</p>
+        <p>@(Model.StartLists.Any() ? "Such einen Titel und füge ihn hinzu." : "Lege deine erste Liste an und füge Titel hinzu.") Danach siehst du hier, was als Nächstes dran ist.</p>
         <div class="mt-empty__actions">
             @foreach (var list in Model.StartLists)
             {
                 <a class="mat-btn mat-btn--secondary mat-btn--lg" href="/Lists/@list.Id/Add">@Ui.Icon(Ui.TypeIcon(list.Type))<span>@Ui.TypeOne(list.Type) suchen</span></a>
+            }
+            @if (!Model.StartLists.Any())
+            {
+                <a class="mat-btn mat-btn--primary mat-btn--lg" href="/Lists/Edit">@Ui.Icon("plus")<span>Neue Liste</span></a>
             }
         </div>
     </section>

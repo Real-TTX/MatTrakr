@@ -26,7 +26,7 @@
                             <span class="mat-avatar" aria-hidden="true">@Ui.Initials(name)</span>
                             <span class="mt-people__text"><strong>@name</strong><small>@(share.Permission == SharePermission.Edit ? "Darf bearbeiten" : "Nur Lesen")</small></span>
                             <form method="post" asp-page-handler="RemoveUser" asp-route-id="@id" asp-route-shareId="@share.Id"
-                                  data-confirm="@name den Zugriff nehmen?" data-confirm-ok="Entfernen">
+                                  data-confirm="@name den Zugriff nehmen?" data-confirm-ok="Entfernen" data-confirm-danger>
                                 <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" aria-label="@name entfernen" title="Entfernen">@Ui.Icon("x")</button>
                             </form>
                         </li>
@@ -93,7 +93,7 @@
                         <button type="button" class="mat-btn mat-btn--secondary" data-copy="#publicLinkInput">@Ui.Icon("copy")<span>Kopieren</span></button>
                     </div>
                 </div>
-                <form method="post" asp-page-handler="RevokeLink" asp-route-id="@id" data-confirm="Der Link funktioniert dann nicht mehr." data-confirm-ok="Link löschen">
+                <form method="post" asp-page-handler="RevokeLink" asp-route-id="@id" data-confirm="Der Link funktioniert dann nicht mehr." data-confirm-ok="Link löschen" data-confirm-danger>
                     <div class="mat-actions">
                         <a href="@url" target="_blank" rel="noopener" class="mat-btn mat-btn--secondary">@Ui.Icon("external")<span>Ansehen</span></a>
                         <button type="submit" class="mat-btn mat-btn--ghost mt-danger">@Ui.Icon("trash")<span>Link löschen</span></button>

@@ -5,6 +5,7 @@
     var type = Model.List.Type;
     var (badgeKey, _, badgeText) = StatusDisplay.Badge(item, type);
     var others = Model.Ratings.Where(r => !r.IsMine).ToList();
+    var progressTitle = Model.CanEdit ? "Mein Stand" : string.IsNullOrWhiteSpace(Model.OwnerName) ? "Stand" : $"Stand von {Model.OwnerName}";
     var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
     ViewData["Title"] = item.Title;
     ViewData["OwnHead"] = true;
@@ -13,7 +14,7 @@
 
 @if (!string.IsNullOrEmpty(Model.Error))
 {
-    <div class="mat-alert mat-alert--danger" role="alert">@Ui.Icon("alert")<span>@Model.Error</span></div>
+    <div class="mat-alert mat-alert--danger" role="alert" tabindex="-1" data-focus>@Ui.Icon("alert")<span>@Model.Error</span></div>
 }
 
 <section class="mat-card mt-hero mt-tint--@Ui.Tint(item.Title)">
@@ -46,6 +47,7 @@
                 {
                     <li>@Ui.Icon("star", "mt-gold")@average.ToString("0.0", german) <span class="mt-facts__muted">(@Model.Ratings.Count)</span></li>
                 }
+                <li>@Ui.Icon(item.Source == ExternalSource.Manual ? "edit" : "globe")<span class="mat-sr-only">Quelle: </span>@Model.SourceName</li>
             </ul>
             @if (!string.IsNullOrWhiteSpace(item.Overview))
             {
@@ -60,11 +62,11 @@
 
 <div class="mt-itemcols">
     <section class="mat-card" aria-labelledby="progress-title">
-        <div class="mat-card__head">@Ui.Icon("list-checks")<h2 class="mat-card__title" id="progress-title">Mein Stand</h2></div>
+        <div class="mat-card__head">@Ui.Icon("list-checks")<h2 class="mat-card__title" id="progress-title">@progressTitle</h2></div>
         <div class="mat-card__body">
             @if (Model.CanEdit)
             {
-                <form method="post" class="mat-form">
+                <form method="post" class="mat-form" data-together="WithProgress" data-unsaved="@(Model.WithProgress ? "true" : null)">
                     <fieldset class="mat-field mt-plain" data-status-toggle>
                         <legend class="mat-sr-only">Status</legend>
                         <div class="mt-seg">
@@ -147,7 +149,7 @@
                             }
                         </ul>
                     }
-                    <p class="mat-muted">Diese Liste gehört jemand anderem. Bewerten kannst du trotzdem.</p>
+                    <p class="mat-muted">Du kannst hier nur lesen und bewerten.</p>
                     <div class="mat-actions">
                         <a href="/Lists/@Model.List.Id" class="mat-btn mat-btn--secondary">@Ui.Icon("back")<span>Zurück</span></a>
                     </div>
@@ -160,7 +162,11 @@
     <section class="mat-card" aria-labelledby="rating-title">
         <div class="mat-card__head">@Ui.Icon("star")<h2 class="mat-card__title" id="rating-title">Bewertung</h2></div>
         <div class="mat-card__body mat-form">
-            <form method="post" asp-page-handler="Rate" asp-route-listId="@Model.List.Id" asp-route-itemId="@item.Id" class="mat-form">
+            <form method="post" asp-page-handler="Rate" asp-route-listId="@Model.List.Id" asp-route-itemId="@item.Id" class="mat-form" data-together="WithRating" data-unsaved="@(Model.WithRating ? "true" : null)">
+                @if (Model.RatingError is not null)
+                {
+                    <div class="mat-alert mat-alert--danger" role="alert" tabindex="-1" data-focus>@Ui.Icon("alert")<span>@Model.RatingError</span></div>
+                }
                 <fieldset class="mat-field mat-fieldset mat-rating mat-rating--lg mt-rate" data-rating data-clearable>
                     <legend class="mat-legend">Meine Sterne</legend>
                     @for (var s = 1; s <= 5; s++)
