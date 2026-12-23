@@ -50,7 +50,7 @@ else if (body.Page.Items.Count == 0)
     }
 }
 
-@if (Model.CanEdit && body.Page.ListCounts.Total > 0)
+@if (Model.CanEdit && body.Page.Items.Count > 0)
 {
     <div class="mat-actions">
         <a href="@addUrl" class="mat-btn mat-btn--primary">@Ui.Icon("plus")<span>Suchen &amp; hinzufügen</span></a>

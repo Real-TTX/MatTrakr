@@ -14,8 +14,11 @@
     var timer = null;
     var controller = null;
 
+    var manual = document.getElementById("searchManual");
+
     function show(name) {
         Object.keys(panels).forEach(function (key) { panels[key].hidden = key !== name; });
+        manual.hidden = name === "none" || name === "failed"; // these two offer it themselves
     }
     function icon(name) {
         return '<svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-' + name + '"></use></svg>';

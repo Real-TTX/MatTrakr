@@ -8,6 +8,9 @@
 
     // The menu follows the page: /Admin shows the administration, everything else the lists.
     var admin = Model.IsAdmin && Under("/Admin");
+    // A list that stands in the menu is marked itself while it is edited (_Item).
+    var editsShown = Model.Own.Concat(Model.Shared).Any(l => Is($"/Lists/Edit/{l.List.Id}"));
+    var manages = Under("/Lists/Manage") || Under("/Lists/Edit") && !editsShown;
     var version = Environment.GetEnvironmentVariable("MATTRAKR_VERSION") ?? "local";
 }
 
@@ -51,7 +54,7 @@
                 }
             }
 
-            <li class="mt-nav-gap"><a class="@Cls(Under("/Lists/Manage") || Under("/Lists/Edit"))" href="/Lists/Manage" aria-current="@Cur(Is("/Lists/Manage"))">@Ui.Icon("sliders")<span>Listen verwalten</span></a></li>
+            <li class="mt-nav-gap"><a class="@Cls(manages)" href="/Lists/Manage" aria-current="@Cur(Is("/Lists/Manage"))">@Ui.Icon("sliders")<span>Listen verwalten</span></a></li>
         </ul>
     </nav>
 

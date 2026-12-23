@@ -23,6 +23,13 @@
 .mt-danger, .mt-danger .mat-icon { color: var(--mat-danger-text); }
 .mt-danger:hover { background: var(--mat-danger-bg); }
 
+/* a phone needs 44 px to tap, also for the small buttons of the toolkit */
+@media (pointer: coarse), (max-width: 600px) {
+  .mat-btn--sm { min-height: 44px; }
+  .mat-btn--icon.mat-btn--sm { width: 44px; }
+  .mat-table td a:not(.mat-btn) { min-height: 44px; }
+}
+
 /* a radio or checkbox that is drawn by its label */
 .mt-toggle-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
@@ -33,7 +40,10 @@
 .mt-empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--mat-space-3); margin-top: var(--mat-space-2); }
 
 /* ==== 2. Shell ============================================================ */
-button.mat-nav__item--primary { width: 100%; border: 0; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+/* the main action of the menu opens a menu here, so it is a button; the toolkit fills only the link */
+button.mat-nav__item--primary { background: var(--mat-accent); font-weight: 600; }
+button.mat-nav__item--primary:hover { background: var(--mat-accent-hover); }
+button.mat-nav__item--primary:active, button.mat-nav__item--primary[aria-expanded="true"] { background: var(--mat-accent-active); }
 .mt-nav-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mt-nav-mark { flex: none; display: inline-grid; color: var(--mat-text-muted); }
 .mat-nav__item .mt-nav-mark .mat-icon { font-size: .95rem; }
@@ -62,17 +72,16 @@ html { background: var(--mat-bg); touch-action: manipulation; }
 /* ---- Phone: the title is in the breadcrumb of the top bar, so the page head does not repeat it ----
    MatUi (SHELL-09) draws both; the owner wants the title once on a phone. The h1 stays in the page for screen
    readers (visually hidden like .mat-sr-only: one h1 per page). Only inside the shell: the public page has no top bar
-   and keeps its heading. The page of an entry has its title in the hero, so there the breadcrumb stops at the list. */
+   and keeps its heading. A list and an entry have their title in a head of their own, where a long name has room: there the
+   breadcrumb leaves the page itself out. */
 @media (max-width: 600px) {
   .mat-main .mat-page__title > h1,
-  .mat-main .mt-listhead h1,
   .mat-main .mat-page__head:not(:has(.mat-page__sub)) {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
     overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
   }
-  .mat-main:has(.mt-hero) .mat-crumbs li[aria-current="page"] { display: none; }
-  .mt-crumb-home { display: none; }
-  .mt-crumb-home + li::before { content: none; }
+  .mat-main:has(.mt-hero, .mt-listhead) .mat-crumbs li[aria-current="page"] { display: none; }
+  .mt-listhead h1 { font-size: var(--mat-fs-xl); line-height: 1.25; }
   /* Less empty room under the last element: the home indicator needs its inset, not 48 px more. */
   .mat-page { padding-bottom: max(var(--mat-space-6), var(--mat-safe-bottom)); }
 }
@@ -97,7 +106,7 @@ html { background: var(--mat-bg); touch-action: manipulation; }
   container-type: inline-size;
 }
 .mt-cover__drawn {
-  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 4cqw;
+  position: absolute; inset: 0; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; gap: 4cqw;
   padding: 10cqw 9cqw 12cqw; color: #fff; text-align: left;
 }
 /* two large faint shapes, so that a drawn cover is a picture and not a coloured box */
@@ -174,6 +183,7 @@ a.mt-tile:focus-visible .mt-tile__cover { box-shadow: var(--mat-focus-ring); }
 /* ==== 5. Start ============================================================ */
 /* the row "Weiterschauen": one line that scrolls sideways */
 .mt-row {
+  position: relative; /* the texts for screen readers inside stay inside the scroller */
   display: grid; grid-auto-flow: column; grid-auto-columns: clamp(122px, 15vw, 148px); gap: var(--mat-space-4);
   overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin;
   margin: -6px calc(var(--mat-content-pad) * -1) 0; padding: 6px var(--mat-content-pad) var(--mat-space-3); scroll-padding-inline: var(--mat-content-pad);
@@ -259,7 +269,7 @@ a.mt-tile:focus-visible .mt-tile__cover { box-shadow: var(--mat-focus-ring); }
 .mt-fold { max-width: 74ch; }
 .mt-fold__text { white-space: pre-line; line-height: 1.6; }
 .mt-fold.is-folded .mt-fold__text { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
-.mt-fold__more { min-height: 32px; padding: 0; border: 0; background: none; color: var(--mat-accent-text); font: inherit; font-weight: 600; cursor: pointer; }
+.mt-fold__more { min-height: 32px; min-width: 44px; padding: 0; border: 0; background: none; color: var(--mat-accent-text); font: inherit; font-weight: 600; cursor: pointer; }
 .mt-fold__more:hover { text-decoration: underline; }
 .mt-fold__more:focus-visible { box-shadow: var(--mat-focus-ring); border-radius: var(--mat-radius-xs); }
 @media (max-width: 700px) {
@@ -319,6 +329,8 @@ label.mt-season:hover { background: var(--mat-accent-soft-strong); color: var(--
 .mt-rating .mt-stars .mat-icon { width: 15px; height: 15px; }
 .mt-rating p { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); overflow-wrap: anywhere; }
 
+@media (pointer: coarse), (max-width: 600px) { .mt-fold__more { min-height: 44px; } }
+
 /* ==== 8. Adding =========================================================== */
 .mt-bigsearch .mat-input { box-shadow: var(--mat-shadow-1); background: var(--mat-surface); }
 .mt-search-status:empty { display: none; }
@@ -335,6 +347,9 @@ label.mt-season:hover { background: var(--mat-accent-soft-strong); color: var(--
 .mt-hit__added { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; color: var(--mat-success-text); font-size: var(--mat-fs-sm); font-weight: 600; }
 .mt-hit.is-added { background: color-mix(in srgb, var(--mat-success-bg) 45%, var(--mat-surface)); }
 
+@media (max-width: 600px) { .mt-hit__added { flex-basis: 100%; } .mt-hit__action .mat-btn--ghost { margin-left: calc(var(--mat-space-3) * -1); } .mt-hit__action .mat-btn--ghost + .mat-btn--ghost { margin-left: 0; } }
+
+.mt-coverfields { display: flex; flex-direction: column; gap: var(--mat-space-5); padding-top: var(--mat-space-5); border-top: 1px solid var(--mat-border); }
 .mt-manual { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--mat-space-8); align-items: start; }
 .mt-manual__cover { position: sticky; top: calc(var(--mat-topbar-h) + var(--mat-space-4)); display: flex; flex-direction: column; align-items: center; gap: var(--mat-space-2); }
 .mt-manual__cover .mt-cover { width: 100%; border-radius: var(--mat-radius-lg); box-shadow: var(--mat-shadow-2); }
